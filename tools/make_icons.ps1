@@ -1,5 +1,5 @@
 # STL Export PLUS - development tool (not shipped in the .rbz).
-# Draws the toolbar icons (16 and 24 px PNG) into stl_export_plus\icons.
+# Draws the toolbar icon (16 and 24 px PNG) into stl_export_plus\icons.
 #   powershell -File tools\make_icons.ps1
 # Keep this file ASCII: Windows PowerShell 5.1 reads a .ps1 without BOM as ANSI.
 
@@ -9,7 +9,6 @@ New-Item -ItemType Directory -Force $icons | Out-Null
 
 $blue = [System.Drawing.Color]::FromArgb(255, 31, 95, 174)
 $orange = [System.Drawing.Color]::FromArgb(255, 245, 130, 32)
-$gray = [System.Drawing.Color]::FromArgb(255, 80, 80, 80)
 
 function New-RoundRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
     $p = New-Object System.Drawing.Drawing2D.GraphicsPath
@@ -76,34 +75,7 @@ function Draw-Export([int]$size) {
     $bmp.Dispose()
 }
 
-# Settings icon: gray tile, white gear.
-function Draw-Settings([int]$size) {
-    $bmp = New-Object System.Drawing.Bitmap $size, $size
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.SmoothingMode = 'AntiAlias'
-    $g.Clear([System.Drawing.Color]::Transparent)
-    $s = $size / 24.0
-    $g.FillPath((New-Object System.Drawing.SolidBrush $gray), (New-RoundRect 0 0 ($size - 1) ($size - 1) (3 * $s)))
-
-    $cx = 11.5 * $s
-    $cy = 11.5 * $s
-    $pts = @()
-    $teeth = 8
-    for ($i = 0; $i -lt $teeth * 4; $i++) {
-        $a = [Math]::PI * 2 * ($i - 0.5) / ($teeth * 4)
-        $r = if (($i % 4) -lt 2) { 8.6 * $s } else { 6.4 * $s }
-        $pts += New-Object System.Drawing.PointF([float]($cx + $r * [Math]::Cos($a)), [float]($cy + $r * [Math]::Sin($a)))
-    }
-    $g.FillPolygon([System.Drawing.Brushes]::White, [System.Drawing.PointF[]]$pts)
-    $hole = 3.0 * $s
-    $g.FillEllipse((New-Object System.Drawing.SolidBrush $gray), [float]($cx - $hole), [float]($cy - $hole), [float](2 * $hole), [float](2 * $hole))
-    $g.Dispose()
-    $bmp.Save((Join-Path $icons "settings_$size.png"), [System.Drawing.Imaging.ImageFormat]::Png)
-    $bmp.Dispose()
-}
-
 foreach ($size in 16, 24) {
     Draw-Export $size
-    Draw-Settings $size
 }
 Write-Host "Icons written to $icons"

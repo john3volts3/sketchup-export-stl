@@ -3,9 +3,11 @@
 *[English version](README.md)*
 
 Extension SketchUp qui exporte les objets sélectionnés dans **un seul fichier
-STL**, en un clic, pour l'impression 3D : **1 dans le modèle = 1 dans le
-fichier** (aucun facteur d'échelle), en binaire ou en ASCII, avec une **pose
-au sol** facultative faite seulement dans le fichier.
+STL ou 3MF** pour l'impression 3D, et peut l'ouvrir directement dans votre
+trancheur (Bambu Studio, PrusaSlicer, OrcaSlicer…). **1 dans le modèle = 1
+dans le fichier** (aucun facteur d'échelle), STL binaire ou ASCII, 3MF avec
+chaque objet séparé, nommé et dans ses couleurs, **pose au sol** facultative
+faite seulement dans le fichier.
 
 ## Installation
 
@@ -19,29 +21,47 @@ Manuel complet : [docs/MANUEL.fr.md](docs/MANUEL.fr.md) · Changements : [CHANGE
 
 1. Sélectionner les objets à exporter (groupes, composants, faces).
 2. Cliquer sur **Export STL** (barre d'outils *STL Export PLUS*, ou
-   Extensions > STL Export PLUS > Export STL).
-3. La fenêtre d'enregistrement de Windows s'ouvre à côté du `.skp`, avec un
+   Extensions > STL Export PLUS > Export STL). La fenêtre d'export s'ouvre
+   avec les derniers réglages. Sa ligne du haut contrôle la sélection :
+   - rouge : *0 objects selected.* (les boutons d'export sont grisés) ;
+   - vert : *3 objects selected, all solid.* ;
+   - orange : *3 objects selected, 1 not solid.* (l'export reste possible).
+
+   La ligne suit la sélection tant que la fenêtre est ouverte.
+3. Cliquer sur **Export only**, ou sur **Export then open in Bambu Studio**
+   (le nom du trancheur choisi dans la fenêtre). Cancel (ou Échap) ferme la
+   fenêtre.
+4. La fenêtre d'enregistrement de Windows s'ouvre à côté du `.skp`, avec un
    nom qui commence par le nom du `.skp`. Windows demande avant de remplacer
    un fichier.
-4. Une fenêtre ne s'affiche que s'il y a un problème (objets non fermés…).
 
-Rien de sélectionné : un message le signale. Un raccourci clavier peut être
-donné à la commande *Export STL* dans Fenêtre > Préférences > Raccourcis.
+Un raccourci clavier peut être donné à la commande *Export STL* dans
+Fenêtre > Préférences > Raccourcis.
 
-## Réglages
+## Réglages (dans la fenêtre d'export)
 
-**Settings** (barre d'outils ou menu) ouvre une fenêtre ; les valeurs et la
-taille de la fenêtre sont gardées d'une session à l'autre.
+Les valeurs et la taille de la fenêtre sont gardées d'une session à l'autre.
 
 - **Unit** : *Model unit* (par défaut) écrit les nombres tels qu'ils sont dans
   le modèle : un modèle dessiné en mètres à l'échelle x1000 donne une pièce
   en millimètres pour le trancheur. Millimètres, centimètres, mètres, pouces
   ou pieds convertissent les longueurs.
-- **Format** : *Binary* (par défaut, fichier plus léger) ou *ASCII* (texte).
+- **Format** : *STL binary* (par défaut, fichier plus léger), *STL ASCII*
+  (texte) ou **3MF** : un objet par groupe ou composant sélectionné, avec son
+  nom, à la même taille dans le trancheur que le STL, et, avec **Colors**
+  cochée, les couleurs SketchUp des faces (une face sans matière prend la
+  couleur de son groupe ou composant).
 - **Place on the ground (Z = 0)** : *Off*, *Each object* (chaque objet
   sélectionné descend seul à Z = 0) ou *Whole selection* (la sélection
   descend d'un bloc). Fait seulement dans le fichier : le modèle n'est pas
   modifié, et les groupes et composants sont déplacés entiers.
+- **Slicer - Open in** : les trancheurs trouvés sur le PC (Bambu Studio,
+  PrusaSlicer, OrcaSlicer, Snapmaker Orca) ou *Other program...* (Browse).
+  Avec Bambu Studio, un 3MF s'ouvre comme nouveau projet (Bambu Studio
+  propose d'enregistrer le projet en cours) et un STL s'ajoute au plateau.
+  Activer l'*instance unique* dans les préférences de Bambu Studio pour
+  réutiliser sa fenêtre ouverte. Pour mettre à jour une pièce déjà placée,
+  exporter vers le même fichier puis *Reload from disk* dans le trancheur.
 
 ## Ce qui est exporté
 
@@ -52,8 +72,8 @@ taille de la fenêtre sont gardées d'une session à l'autre.
   balises masqué, sont ignorés.
 - Les objets en miroir (échelle négative) sont écrits avec leurs faces dans
   le bon sens.
-- Un objet qui n'est pas un solide fermé est exporté quand même et signalé
-  avec son nom et le nombre d'arêtes ouvertes.
+- Un objet qui n'est pas un solide fermé peut être exporté quand même
+  (ligne orange).
 - Les faces retournées dans le modèle (face arrière à l'extérieur) sont
   écrites telles quelles : les corriger dans SketchUp (Inverser les faces /
   Orienter les faces).

@@ -34,3 +34,97 @@ Création du projet (cadre Plugin SketchUp, SketchUp 2021).
 | 12:10 | `README.md`, `README.fr.md` | Liens vers l'installation, le manuel et le CHANGELOG |
 | 12:12 | `build/stl_export_plus.rbz` | Paquet construit (11 fichiers) ; fichiers déployés dans Plugins identiques au dépôt |
 | 12:12 | `docs/claude-skills/sketchup-plugin/SKILL.md` | Copie du skill de cadre, chemins personnels remplacés par `%APPDATA%` |
+
+### Export 3MF (v1.1.0 en cours) — étape 0, vérification des prémisses
+
+Décision : unité 3MF toujours « millimeter », mêmes nombres que le STL (option A).
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 12:30 | `stl_export_plus/zip_writer.rb` (nouveau) | Écrivain ZIP minimal (Zlib, deflate, CRC32, sans ZIP64), sans API SketchUp |
+| 12:30 | `stl_export_plus/threemf.rb` (nouveau) | Paquet 3MF : sommets partagés, triangles dégénérés supprimés, noms échappés, couleurs `basematerials` ou `m:colorgroup` |
+| 12:32 | `tools/make_3mf_samples.rb` (nouveau) | 6 fichiers d'essai dans `tools/results/3mf-samples/` ; archives relues sans erreur par .NET et `unzip -t` |
+| 12:40 | — | Essai dans Bambu Studio (utilisateur) : taille, objets séparés et nommés, couleurs par objet et par face OK avec `basematerials` et `m:colorgroup` → choix `basematerials` (cœur du standard) |
+
+### Export 3MF — intégration au plugin
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 12:42 | `stl_export_plus/exporter.rb` | Couleur par triangle (matériau de la face, sinon celui hérité du groupe/composant parent) ; `write_3mf` : un objet par partie, mêmes nombres que le STL, faces sans matériau = couleur de face par défaut du modèle |
+| 12:42 | `stl_export_plus/settings.rb` | `format` accepte `3mf` ; nouvelle clé `colors` (on/off, défaut on) |
+| 12:42 | `stl_export_plus/main.rb` | Chargement de `zip_writer` et `threemf` ; extension `.stl` / `.3mf` selon le format ; textes d'aide |
+| 12:42 | `stl_export_plus/version.rb` | 1.1.0 |
+| 12:44 | `stl_export_plus/html/settings.html` | Formats « STL binary / STL ASCII / 3MF », case « Colors » (active en 3MF), aide par format, « Done in the exported file only » |
+| 12:45 | `tools/run_tests.rb` | Tests 3MF : lecture ZIP (CRC) et XML, unité, sommets partagés, volume, miroir, imbrication, pose au sol, noms XML/accents, couleurs (face, héritée, par défaut, désactivées) |
+| 12:46 | — | Tests : 63/63 PASS ; vitesse 57 440 triangles : 3MF 1,32 s, 458 Ko (STL binaire 2,8 Mo) ; archives relues par .NET ; aucun nouveau `.dmp` |
+| 12:48 | `tools/dialog_capture.rb` | Capture en mode 3MF (sélecteur CSS `[value=3mf]` invalide remplacé par `setRadio`) |
+| 12:55 | — | Test manuel 3MF par l'utilisateur : OK |
+
+### Ouverture dans le trancheur après l'export (v1.2.0, livrée avec le 3MF)
+
+Essais du 2026-12-14 avec Bambu Studio 2.9.2 en instance unique (`bambu-studio.exe <fichier>`) : une seule fenêtre, ouverte ou démarrée ; un 3MF s'ouvre comme nouveau projet (Bambu Studio propose d'enregistrer le projet en cours) ; un STL s'ajoute au plateau sans question. « Reload from disk » existe. Les extensions `.3mf` / `.stl` sont associées à PrusaSlicer dans Windows : le programme doit être lancé explicitement.
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 13:05 | `stl_export_plus/slicers.rb` (nouveau) | Détection des trancheurs (registre Uninstall HKLM 64/32 bits et HKCU : Bambu Studio, PrusaSlicer, OrcaSlicer, Snapmaker Orca ; `DisplayIcon` au chemin doublé corrigé), choix du programme, texte de l'effet (Bambu), lancement sans attendre |
+| 13:05 | `stl_export_plus/settings.rb` | `open_in` (auto, none, bambu, prusa, orca, snapmaker, other ; défaut auto = premier trouvé) et `open_other` (chemin, base64) |
+| 13:05 | `stl_export_plus/main.rb` | Après l'écriture : question Yes/No « Open … in … ? » avec les avertissements dans la même fenêtre ; message si le programme ne démarre pas |
+| 13:06 | `stl_export_plus/dialog.rb`, `html/settings.html` | Section « After export » : liste des trancheurs trouvés + Other (Browse...) + None ; hauteur 700 |
+| 13:08 | `tools/run_tests.rb` | Tests : chemins `DisplayIcon`, détection, choix, effet, question, lancement d'un faux programme (`.bat`, chemin avec espace et accent), réglages |
+| 13:11 | — | Tests : 79/79 PASS (4 trancheurs trouvés) ; aucun nouveau `.dmp` |
+| 13:12 | `stl_export_plus/version.rb` | 1.2.0 |
+| 13:15 | — | Test manuel par l'utilisateur : OK |
+
+### Un bouton, une fenêtre (v1.2.0, demande de l'utilisateur)
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 13:20 | `stl_export_plus/main.rb` | Bouton Export : ouvre la fenêtre d'export ; `run_export(ouvrir)` appelé par la fenêtre ; question après export supprimée, trancheur lancé directement ; avertissements après le lancement ; bouton et menu Settings supprimés |
+| 13:20 | `stl_export_plus/dialog.rb` | Fenêtre « STL Export PLUS - Export » : rappel `export(json, ouvrir)`, export lancé par minuteur ; `preferences_key` `StlExportPlusExport`, 500 × 680 |
+| 13:20 | `stl_export_plus/settings.rb`, `slicers.rb` | `open_in` sans `none` |
+| 13:21 | `stl_export_plus/html/settings.html` | Section « Slicer » (Open in, Other + Browse, aide Bambu selon le format) ; boutons Cancel / Export only / Export then open in <trancheur> (grisé sans programme), Entrée et Échap |
+| 13:22 | `stl_export_plus/icons/settings_*.png`, `tools/make_icons.ps1` | Icône Settings supprimée |
+| 13:23 | `tools/run_tests.rb`, `tools/dialog_capture.rb` | Tests adaptés (choix par défaut de la fenêtre, plus de question) ; capture du nouveau titre |
+| 13:24 | — | Tests : 80/80 PASS ; aucun nouveau `.dmp` ; fenêtre capturée (3 boutons sur une ligne) |
+
+### Correction : fenêtres d'enregistrement ouvertes sans fin
+
+Signalé par l'utilisateur : après Export only / Export then open, la fenêtre d'enregistrement de Windows se rouvrait toutes les ~0,5 s, SketchUp à fermer par le Gestionnaire des tâches. Cause : défaut de SketchUp, un minuteur non répétitif (`UI.start_timer(0, false)`) dont le bloc ouvre une fenêtre modale se relance sans fin.
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 13:30 | `stl_export_plus/dialog.rb` | Le minuteur de l'export s'arrête lui-même en premier (`UI.stop_timer`) |
+| 13:30 | `stl_export_plus/main.rb` | Verrou : `run_export` ignore un appel pendant un export en cours (corps déplacé dans `export_selection`) |
+| 13:31 | `tools/run_tests.rb` | Test du verrou (faux `UI.savepanel` qui relance l'export) |
+| 13:32 | `tools/close_windows.ps1`, `tools/timer_loop_test.rb` (nouveaux) | Reproduction réelle : vraies fenêtres d'enregistrement fermées automatiquement (Annuler) et comptées |
+| 13:34 | — | Reproduction : minuteur nu = fenêtre rouverte en boucle (arrêtée à 6 par sécurité) ; plugin corrigé = 1 seule fenêtre |
+| 13:35 | — | Tests : 82/82 PASS ; aucun nouveau `.dmp` |
+| 13:37 | — | Test manuel par l'utilisateur : OK |
+
+### État de la sélection dans la fenêtre d'export (demande de l'utilisateur)
+
+Les problèmes (objets non solides) sont montrés avant de décider d'exporter, et non plus après l'export. Version finale demandée : une seule ligne en haut, rouge (0 objet), verte (N objets, tous solides), orange (N objets, M non solides), sans liste.
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 13:40 | `stl_export_plus/exporter.rb` | `collect(entities, geometry = false)` = contrôle seul (sans triangles) ; `walk` renvoie le nombre de faces visibles ; `Part#open` (objet non solide, aussi pour une définition déjà contrôlée) ; texte d'avertissement sans « (exported anyway) » |
+| 13:40 | `stl_export_plus/main.rb` | Fenêtre d'avertissement après l'export supprimée (`report`, `problem_lines`) |
+| 13:41 | `stl_export_plus/dialog.rb` | `check_data` (ligne d'état) ; suivi de la sélection par comparaison toutes les 0,5 s (l'observateur de sélection de SketchUp 2021 ne voit pas le retrait d'un objet : vérifié par un diagnostic) ; `init_data` supprimée par erreur lors de ce changement puis rétablie ; hauteur 660 |
+| 13:42 | `stl_export_plus/html/settings.html` | Ligne d'état en haut (couleur selon l'état), boutons d'export grisés si rien à exporter ; schéma de pose au sol réduit |
+| 13:43 | `tools/run_tests.rb`, `tools/dialog_capture.rb` | Tests : contrôle seul = mêmes parties et avertissements que l'export, objets non solides comptés (même définition deux fois), trois états de la ligne |
+| 13:45 | — | Captures d'écran abandonnées : l'utilisateur travaillait sur le PC et ses fenêtres passaient devant (captures supprimées) ; mise en page vérifiée par mesure dans la fenêtre (boutons à 586 sur 608 points visibles) |
+| 13:51 | — | Tests : 91/91 PASS ; aucun nouveau `.dmp` |
+| 13:58 | `stl_export_plus/main.rb` | Rien de sélectionné au clic sur Export : la fenêtre s'ouvre quand même (ligne rouge, boutons grisés) au lieu du message d'erreur (demande de l'utilisateur) ; déployé, vérification automatique impossible (SketchUp ouvert par l'utilisateur) |
+
+### Livraison v1.2.0
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 13:59 | — | Test manuel confirmé par l'utilisateur (« Tests OK, livraison ») |
+| 14:00 | `PRD.md` | EF-17 à EF-21, NF-06, NF-07 « livrée en v1.2.0 » ; EF-01, EF-11 modifiées ; EF-13, EF-14 remplacées ; décisions ; historique |
+| 14:00 | `README.md`, `README.fr.md`, `docs/MANUAL.en.md`, `docs/MANUEL.fr.md`, `docs/INSTALL.en.md`, `docs/INSTALL.fr.md` | Fenêtre d'export unique, ligne d'état, 3MF et couleurs, trancheur (instance unique, Reload from disk) |
+| 14:00 | `CHANGELOG.md`, `FSD.md` | Section 1.2.0 ; FSD à jour (fenêtre toujours ouverte) |
+| 14:01 | — | Tests finaux, SketchUp fermé : 91/91 PASS ; boucle du minuteur : 1 fenêtre d'enregistrement ; sans sélection : ligne rouge et boutons grisés, puis verte après sélection ; aucun nouveau `.dmp` |
+| 14:02 | `~/.claude/skills/sketchup-plugin/SKILL.md` (hors dépôt, sauvegardé avant) | Nouveaux pièges : minuteur + fenêtre modale en boucle, observateur de sélection incomplet, captures d'écran, mesure de la mise en page, lancement d'un programme externe, Bambu Studio |
+| 14:03 | `docs/claude-skills/sketchup-plugin/SKILL.md` | Copie du skill, chemins personnels remplacés |
+| 14:03 | `build/stl_export_plus.rbz` | Paquet reconstruit (12 fichiers) ; fichiers déployés identiques au dépôt |

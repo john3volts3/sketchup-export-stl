@@ -4,6 +4,8 @@
 # The plugin is loaded by SketchUp (deployed copy). The model is never saved.
 
 require 'fileutils'
+require 'zlib'
+require 'rexml/document'
 
 UI.start_timer(4, false) {
   out = File.open(ENV['STLXP_REPORT'], 'w:UTF-8')
@@ -61,7 +63,7 @@ UI.start_timer(4, false) {
       pts = tris.flatten(1)
       (0..2).map { |k| [pts.map { |p| p[k] }.min, pts.map { |p| p[k] }.max] }
     }
-    settings = ->(h = {}) { { 'unit' => 'model', 'format' => 'binary', 'ground' => 'off' }.merge(h) }
+    settings = ->(h = {}) { { 'unit' => 'model', 'format' => 'binary', 'ground' => 'off', 'colors' => 'on' }.merge(h) }
     export = lambda { |sel, file, opts = {}|
       res = ex.collect(sel)
       path = File.join(dir, file)
@@ -201,6 +203,103 @@ UI.start_timer(4, false) {
     _, stl, = export.call([w], 'closed_path.stl')
     check.call('outer group closed: world position', near.call(bounds.call(stl[:tris])[0][0], 100))
 
+    # --- 3MF ------------------------------------------------------------------
+    read_zip = lambda { |path|
+      data = File.binread(path)
+      eocd = data.rindex([0x06054b50].pack('V'))
+      count, _size, pos = data[eocd + 10, 10].unpack('vVV')
+      files = {}
+      count.times do
+        f = data[pos, 46].unpack('VvvvvvvVVVvvvvvVV')
+        name = data[pos + 46, f[10]]
+        lh = data[f[16], 30].unpack('VvvvvvVVVvv')
+        raw = data[f[16] + 30 + lh[9] + lh[10], f[8]]
+        body = f[4] == 8 ? Zlib::Inflate.new(-Zlib::MAX_WBITS).inflate(raw) : raw
+        raise "CRC error in #{name}" unless Zlib.crc32(body) == f[7]
+
+        files[name] = body
+        pos += 46 + f[10] + f[11] + f[12]
+      end
+      files
+    }
+    # -> { files:, unit:, objects: [{ name:, tris: [[a, b, c]], colors: [hex per triangle] or nil }], palette: }
+    parse3mf = lambda { |path|
+      files = read_zip.call(path)
+      doc = REXML::Document.new(files['3D/3dmodel.model'].force_encoding('UTF-8'))
+      palette = []
+      doc.root.each_recursive { |e| palette << e.attributes['displaycolor'] if e.name == 'base' }
+      objects = []
+      doc.root.each_recursive do |e|
+        next unless e.name == 'object'
+
+        verts = []
+        tris = []
+        cols = []
+        default = e.attributes['pindex'] && palette[e.attributes['pindex'].to_i]
+        e.each_recursive do |c|
+          if c.name == 'vertex'
+            verts << %w[x y z].map { |k| c.attributes[k].to_f }
+          elsif c.name == 'triangle'
+            tris << %w[v1 v2 v3].map { |k| verts[c.attributes[k].to_i] }
+            cols << (c.attributes['p1'] ? palette[c.attributes['p1'].to_i] : default)
+          end
+        end
+        objects << { name: e.attributes['name'], verts: verts.size, tris: tris, colors: default ? cols : nil }
+      end
+      { files: files, unit: doc.root.attributes['unit'], objects: objects, palette: palette }
+    }
+    m3 = ->(sel, file, opts = {}) { export3 = ex.collect(sel); path = File.join(dir, file)
+                                     ex.write(path, export3.parts, settings.call({ 'format' => '3mf' }.merge(opts)), 'Test model', model)
+                                     [export3, parse3mf.call(path), path] }
+
+    _, r3, path = m3.call([a], 'cube.3mf')
+    check.call('3mf: package parts', r3[:files].keys.sort == ['3D/3dmodel.model', '[Content_Types].xml', '_rels/.rels'], r3[:files].keys.inspect)
+    check.call('3mf: unit millimeter', r3[:unit] == 'millimeter', r3[:unit])
+    o = r3[:objects]
+    check.call('3mf: one object named, 8 vertices, 12 triangles', o.size == 1 && o[0][:name] == 'Cube A' && o[0][:verts] == 8 && o[0][:tris].size == 12,
+               o.map { |x| [x[:name], x[:verts], x[:tris].size] }.inspect)
+    check.call('3mf: volume +1000', near.call(volume.call(o[0][:tris]), 1000.0), volume.call(o[0][:tris]).round(4))
+    bb = bounds.call(o[0][:tris])
+    check.call('3mf: model unit, same numbers as STL', near.call(bb[2][0], 5) && near.call(bb[2][1], 15), bb.inspect)
+    check.call('3mf: no colors without materials', r3[:palette].empty? && o[0][:colors].nil?)
+    check.call('no .tmp left (3mf)', Dir.glob(File.join(dir, '*.tmp')).empty?)
+    _, r3, = m3.call([a], 'cube_mm.3mf', 'unit' => 'mm')
+    check.call('3mf: unit mm -> numbers x1000, still millimeter', r3[:unit] == 'millimeter' && near.call(bounds.call(r3[:objects][0][:tris])[2][1], 15_000.0))
+    _, r3, = m3.call([b], 'mirrored.3mf')
+    check.call('3mf: mirrored volume +1000', near.call(volume.call(r3[:objects][0][:tris]), 1000.0), volume.call(r3[:objects][0][:tris]).round(4))
+    _, r3, = m3.call([g], 'nested.3mf')
+    check.call('3mf: nested = one object, volume 3', r3[:objects].size == 1 && near.call(volume.call(r3[:objects][0][:tris]), 3.0))
+    _, r3, = m3.call([a, p2], 'ground.3mf', 'ground' => 'object')
+    zs = r3[:objects].map { |x| bounds.call(x[:tris])[2][0] }
+    check.call('3mf: two objects, each on the ground', r3[:objects].size == 2 && zs.all? { |z| near.call(z + 1, 1) }, zs.inspect)
+    nm = box.call(ents, 0, 50, 0, 1, 1, 1, %(Pièce & <B> "x" 'y'))
+    _, r3, = m3.call([nm], 'name.3mf')
+    check.call('3mf: name with accents and XML characters', r3[:objects][0][:name] == %(Pièce & <B> "x" 'y'), r3[:objects][0][:name].inspect)
+
+    red = model.materials.add('STLXP red')
+    red.color = Sketchup::Color.new(224, 32, 32)
+    blue = model.materials.add('STLXP blue')
+    blue.color = Sketchup::Color.new(32, 80, 224)
+    pc = box.call(ents, 0, 0, 40, 10, 10, 10, 'Painted')
+    pc.entities.grep(Sketchup::Face).max_by { |f| f.bounds.center.z }.material = red
+    pc.material = blue
+    g4 = ents.add_group
+    g4.name = 'Mixed'
+    box.call(g4.entities, 20, 0, 40, 1, 1, 1).material = red
+    box.call(g4.entities, 22, 0, 40, 1, 1, 1)
+    _, r3, = m3.call([pc, g4], 'colors.3mf')
+    front = model.rendering_options['FaceFrontColor']
+    deflt = format('#%02X%02X%02X', front.red, front.green, front.blue)
+    c1 = r3[:objects][0][:colors] || []
+    c2 = r3[:objects][1][:colors] || []
+    check.call('3mf colors: face color and inherited object color', c1.count('#E02020') == 2 && c1.count('#2050E0') == 10, c1.tally.inspect)
+    check.call('3mf colors: nested inherited, unpainted = default face color', c2.count('#E02020') == 12 && c2.count(deflt) == 12,
+               "#{c2.tally.inspect} default #{deflt}")
+    _, r3, = m3.call([pc, g4], 'colors_off.3mf', 'colors' => 'off')
+    check.call('3mf colors off: no colors written', r3[:palette].empty? && r3[:objects].all? { |x| x[:colors].nil? })
+    _, stl, = export.call([pc], 'painted.stl')
+    check.call('STL unchanged by colors', stl[:tris].size == 12 && File.size(File.join(dir, 'painted.stl')) == 684)
+
     # --- File errors, names, settings --------------------------------------
     begin
       ex.write(File.join(dir, 'no_such_dir', 'x.stl'), ex.collect([a]).parts, settings.call, 'x', model)
@@ -210,8 +309,8 @@ UI.start_timer(4, false) {
     end
     check.call('ascii name', ex.ascii_name('Pièce été 2') == 'Pi_ce__t__2', ex.ascii_name('Pièce été 2'))
     orig = mod::Settings.load
-    mod::Settings.save('unit' => 'mm', 'format' => 'ascii', 'ground' => 'object')
-    check.call('settings saved', mod::Settings.load == { 'unit' => 'mm', 'format' => 'ascii', 'ground' => 'object' })
+    mod::Settings.save('unit' => 'mm', 'format' => '3mf', 'ground' => 'object', 'colors' => 'off')
+    check.call('settings saved', mod::Settings.load.slice('unit', 'format', 'ground', 'colors') == { 'unit' => 'mm', 'format' => '3mf', 'ground' => 'object', 'colors' => 'off' })
     mod::Settings.save('unit' => 'xx', 'format' => 'yy', 'ground' => 'zz')
     check.call('invalid settings ignored', mod::Settings.load['unit'] == 'mm')
     mod::Settings.save(orig)
@@ -233,8 +332,115 @@ UI.start_timer(4, false) {
     t2 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     ex.write(File.join(dir, 'speed_ascii.stl'), res.parts, settings.call('format' => 'ascii'), 'speed', model)
     t3 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    log.call(format('INFO speed: %d triangles, collect %.2f s, binary %.2f s, ascii %.2f s',
-                    res.triangles, t1 - t0, t2 - t1, t3 - t2))
+    ex.write(File.join(dir, 'speed.3mf'), res.parts, settings.call('format' => '3mf'), 'speed', model)
+    t4 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    ex.collect([big], false)
+    t5 = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    log.call(format('INFO speed: %d triangles, collect %.2f s, binary %.2f s, ascii %.2f s, 3mf %.2f s (%d KB), check only %.2f s',
+                    res.triangles, t1 - t0, t2 - t1, t3 - t2, t4 - t3, File.size(File.join(dir, 'speed.3mf')) / 1024, t5 - t4))
+
+    # --- Slicers (open after export) -----------------------------------------
+    sl = mod::Slicers
+    check.call('icon path: quotes and index removed', sl.exe_from_icon('"C:\\X Y\\a.exe",0') == 'C:\\X Y\\a.exe')
+    check.call('icon path: doubled path (OrcaSlicer)',
+               sl.exe_from_icon('C:\\OrcaSlicer\\C:\\OrcaSlicer\\orca-slicer.exe') == 'C:\\OrcaSlicer\\orca-slicer.exe')
+    found = sl.installed(true)
+    log.call("INFO slicers found: #{found.map { |x| "#{x['name']} = #{x['exe']}" }.join(' | ')}")
+    check.call('slicers found exist', found.all? { |x| File.file?(x['exe']) })
+    check.call('slicers in known order', found.map { |x| x['id'] } == sl::KNOWN.map(&:first) & found.map { |x| x['id'] })
+    check.call('stored "none" (v1.2 draft) = default', mod::Settings::ALLOWED['open_in'].include?('none') == false)
+    check.call('target auto = first found', sl.target('open_in' => 'auto') == found.first)
+    check.call('target other', sl.target('open_in' => 'other', 'open_other' => 'C:/Tools/My Slicer.exe')['name'] == 'My Slicer')
+    check.call('target other empty', sl.target('open_in' => 'other', 'open_other' => '').nil?)
+    bambu = { 'id' => 'bambu', 'name' => 'Bambu Studio', 'exe' => 'x' }
+    check.call('effect 3mf (Bambu)', sl.effect(bambu, 'a.3MF').include?('new project'))
+    check.call('effect stl (Bambu)', sl.effect(bambu, 'a.stl').include?('added to the current plate'))
+    check.call('no effect for other slicers', sl.effect({ 'id' => 'prusa' }, 'a.stl').empty?)
+    init = mod::Dialog.init_data
+    check.call('window: auto = first slicer found', init['open_in'] == (found.empty? ? 'other' : found.first['id']), init['open_in'])
+    check.call('commands: export window and run_export', mod.respond_to?(:run_export) && !mod.respond_to?(:after_export))
+    # Fake slicer: a .bat that writes the path it receives.
+    fake_dir = File.join(dir, 'fake slicer')
+    FileUtils.mkdir_p(fake_dir)
+    fake = File.join(fake_dir, 'fake slicer.bat')
+    got = File.join(fake_dir, 'received.txt')
+    File.delete(got) if File.exist?(got)
+    File.write(fake, "@echo off\r\nchcp 65001 >nul\r\necho %~1> \"%~dp0received.txt\"\r\n")
+    target = File.join(dir, 'Pièce test.3mf')
+    File.binwrite(target, 'x')
+    sl.open(fake, target)
+    deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + 10
+    sleep 0.2 until File.exist?(got) || Process.clock_gettime(Process::CLOCK_MONOTONIC) > deadline
+    sleep 0.3
+    received = File.exist?(got) ? File.binread(got).force_encoding('UTF-8').strip : ''
+    check.call('open: program started with the file (space, accent)', received == target.tr('/', '\\'), received.inspect)
+    begin
+      sl.open(File.join(fake_dir, 'missing.exe'), target)
+      check.call('open: missing program raises', false)
+    rescue StandardError => e
+      check.call('open: missing program raises', e.message.include?('Program not found'), e.message)
+    end
+    orig2 = mod::Settings.load
+    mod::Settings.save('open_in' => 'other', 'open_other' => 'C:/Programmes é/slicer.exe')
+    v = mod::Settings.load
+    check.call('settings: open_in and program path (accent) kept', v['open_in'] == 'other' && v['open_other'] == 'C:/Programmes é/slicer.exe', v.inspect)
+    mod::Settings.save(orig2)
+    check.call('settings restored (open_in)', mod::Settings.load == orig2)
+
+    # --- Check only (export window) --------------------------------------------
+    openbox = ents.grep(Sketchup::Group).find { |x| x.name == 'Open box' }
+    sel = [a, g, openbox, h, nm]
+    full = ex.collect(sel)
+    quick = ex.collect(sel, false)
+    check.call('check only: same parts as the export', quick.parts.map(&:name) == full.parts.map(&:name), quick.parts.map(&:name).inspect)
+    check.call('check only: same warnings as the export', quick.warnings == full.warnings, quick.warnings.inspect)
+    check.call('check only: no triangles computed', quick.parts.all? { |x| x.coords.empty? })
+    check.call('check only: open part flagged', quick.parts.map(&:open) == [false, false, true, false], quick.parts.map(&:open).inspect)
+    cd = mod::Dialog
+    model.selection.clear
+    d = cd.check_data(model)
+    check.call('window check: nothing selected = red 0 objects', d == { 'state' => 'empty', 'text' => '0 objects selected.' }, d.inspect)
+    model.selection.add(a)
+    d = cd.check_data(model)
+    check.call('window check: 1 solid = green', d == { 'state' => 'ok', 'text' => '1 object selected, all solid.' }, d.inspect)
+    model.selection.add(p2)
+    model.selection.add(openbox)
+    d = cd.check_data(model)
+    check.call('window check: 1 of 3 not solid = orange', d == { 'state' => 'warn', 'text' => '3 objects selected, 1 not solid.' }, d.inspect)
+    model.selection.clear
+    model.selection.add(h)
+    d = cd.check_data(model)
+    check.call('window check: only hidden objects = red 0 objects', d['state'] == 'empty', d.inspect)
+    oc = ents.add_group
+    oc.name = 'Two open copies'
+    oc.entities.add_instance(openbox.definition, IDENTITY)
+    oc2 = ents.add_group
+    oc2.entities.add_instance(openbox.definition, IDENTITY)
+    model.selection.clear
+    model.selection.add([oc, oc2])
+    d = cd.check_data(model)
+    check.call('window check: same open definition twice = 2 not solid', d['text'] == '2 objects selected, 2 not solid.', d.inspect)
+    model.selection.clear
+
+    # --- Export guard: no second export while one is running ----------------
+    calls = 0
+    original_savepanel = UI.method(:savepanel)
+    begin
+      UI.define_singleton_method(:savepanel) do |*_args|
+        calls += 1
+        mod.run_export(false) # re-entry (like a timer firing again): must be ignored
+        nil                   # Cancel in the save dialog
+      end
+      model.selection.clear
+      model.selection.add(a)
+      mod.run_export(false)
+      check.call('export guard: one save dialog per export', calls == 1, calls)
+      mod.run_export(false)
+      check.call('export guard released after the export', calls == 2, calls)
+    ensure
+      UI.define_singleton_method(:savepanel, original_savepanel)
+      model.selection.clear
+    end
 
     # --- Menu ---------------------------------------------------------------
     check.call('commands defined', mod.respond_to?(:export) && mod::Dialog.respond_to?(:show))

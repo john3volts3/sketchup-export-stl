@@ -8,23 +8,40 @@ module StlExportPlus
 
     ALLOWED = {
       'unit' => %w[model mm cm m in ft],    # model = the model unit: 1 in the model = 1 in the file
-      'format' => %w[binary ascii],
-      'ground' => %w[off object selection]  # place on Z = 0 in the file: off, each object, whole selection
+      'format' => %w[binary ascii 3mf],     # binary and ascii = STL
+      'ground' => %w[off object selection], # place on Z = 0 in the file: off, each object, whole selection
+      'colors' => %w[on off],               # 3MF only: colors of the faces and objects
+      # Slicer of the button "Export then open in": auto = first slicer found
+      # (until a choice is saved), other = program open_other.
+      'open_in' => %w[auto bambu prusa orca snapmaker other]
     }.freeze
 
-    DEFAULTS = { 'unit' => 'model', 'format' => 'binary', 'ground' => 'off' }.freeze
+    DEFAULTS = { 'unit' => 'model', 'format' => 'binary', 'ground' => 'off', 'colors' => 'on', 'open_in' => 'auto' }.freeze
+
+    # Free text values (program path), stored in base64 (any character).
+    TEXTS = { 'open_other' => '' }.freeze
 
     def self.load
-      DEFAULTS.each_with_object({}) do |(key, default), h|
+      values = DEFAULTS.each_with_object({}) do |(key, default), h|
         value = Sketchup.read_default(PREF, key, default).to_s
         h[key] = ALLOWED[key].include?(value) ? value : default
       end
+      TEXTS.each do |key, default|
+        raw = Sketchup.read_default(PREF, key, nil)
+        values[key] = raw ? raw.to_s.unpack1('m0').force_encoding('UTF-8') : default
+      rescue StandardError
+        values[key] = default
+      end
+      values
     end
 
     def self.save(values)
       DEFAULTS.each_key do |key|
         value = values[key].to_s
         Sketchup.write_default(PREF, key, value) if ALLOWED[key].include?(value)
+      end
+      TEXTS.each_key do |key|
+        Sketchup.write_default(PREF, key, [values[key].to_s].pack('m0')) if values.key?(key)
       end
     end
   end

@@ -13,8 +13,10 @@
 module StlExportPlus
   module Exporter
     # One top-level object of the selection (or all the loose faces):
-    # coords = 9 floats (inches, world coordinates) per triangle.
-    Part = Struct.new(:name, :coords) do
+    # coords = 9 floats (inches, world coordinates) per triangle,
+    # colors = '#RRGGBB' or nil (no material) per triangle.
+    # open = true when the part (or something nested in it) is not a closed solid.
+    Part = Struct.new(:name, :coords, :colors, :open) do
       def triangles
         coords.size / 9
       end
@@ -41,7 +43,10 @@ module StlExportPlus
     # Triangles of the visible faces of the given entities (selection).
     # Positions of the active context are already world coordinates in the
     # SketchUp Ruby API (also when a group is open for edit).
-    def self.collect(entities)
+    # geometry false = check only (export window): same parts and warnings,
+    # no triangles computed (parts have empty coords).
+    def self.collect(entities, geometry = true)
+      @geometry = geometry
       @layers = {}
       @checked = {}
       warnings = []
@@ -55,16 +60,19 @@ module StlExportPlus
           loose << e
         elsif instance?(e)
           coords = []
+          colors = []
           name = label(e)
-          walk(e.definition, e.transformation, coords, warnings, name)
-          parts << Part.new(name, coords) unless coords.empty?
+          @part_open = false
+          found = walk(e.definition, e.transformation, coords, colors, e.material, warnings, name)
+          parts << Part.new(name, coords, colors, @part_open) if found > 0
         end
       end
       unless loose.empty?
         coords = []
-        loose.each { |f| add_face(f, identity, false, coords) }
-        parts << Part.new(LOOSE, coords)
+        colors = []
+        loose.each { |f| add_face(f, identity, false, coords, colors, nil) } if @geometry
         open = open_edges(loose)
+        parts << Part.new(LOOSE, coords, colors, open > 0)
         warnings << "#{LOOSE} (#{loose.size} face#{loose.size == 1 ? '' : 's'} not in a group or component): not closed, #{open} open edges." if open > 0
       end
       Result.new(parts, warnings)
@@ -80,31 +88,45 @@ module StlExportPlus
       e.is_a?(Sketchup::Group) ? 'Group' : "<#{e.definition.name}>"
     end
 
-    def self.walk(definition, tform, coords, warnings, path)
+    # inherited: material of the nearest parent group or component, painted
+    # on the faces that have none (as SketchUp shows them).
+    # Returns the number of visible faces found (nested ones included).
+    def self.walk(definition, tform, coords, colors, inherited, warnings, path)
       flip = mirrored?(tform)
       faces = []
+      found = 0
       definition.entities.each do |e|
         next unless visible?(e)
 
         if e.is_a?(Sketchup::Face)
           faces << e
-          add_face(e, tform, flip, coords)
+          add_face(e, tform, flip, coords, colors, inherited) if @geometry
         elsif instance?(e)
-          walk(e.definition, tform * e.transformation, coords, warnings, "#{path} > #{label(e)}")
+          found += walk(e.definition, tform * e.transformation, coords, colors, e.material || inherited, warnings,
+                        "#{path} > #{label(e)}")
         end
       end
       check_solid(definition, faces, warnings, path) unless faces.empty?
+      found + faces.size
     end
 
     # Each definition is checked once: every edge of its visible faces must
     # border exactly two visible faces.
+    # The part being walked is marked open (@part_open) also when the
+    # definition was already checked for another instance.
     def self.check_solid(definition, faces, warnings, path)
       key = definition.entityID
-      return if @checked[key]
+      if @checked.key?(key)
+        @part_open = true if @checked[key] > 0
+        return
+      end
 
-      @checked[key] = true
       open = open_edges(faces)
-      warnings << "#{path}: not a closed solid, #{open} open edges (exported anyway)." if open > 0
+      @checked[key] = open
+      return unless open > 0
+
+      @part_open = true
+      warnings << "#{path}: not a closed solid, #{open} open edges."
     end
 
     def self.open_edges(faces)
@@ -125,7 +147,8 @@ module StlExportPlus
       det < 0
     end
 
-    def self.add_face(face, tform, flip, coords)
+    def self.add_face(face, tform, flip, coords, colors, inherited)
+      color = hex(face.material || inherited)
       mesh = face.mesh(0)
       points = mesh.points.map { |p| p.transform(tform) }
       mesh.polygons.each do |poly|
@@ -136,7 +159,15 @@ module StlExportPlus
         c = points[poly[2].abs - 1]
         b, c = c, b if flip
         coords.push(a.x.to_f, a.y.to_f, a.z.to_f, b.x.to_f, b.y.to_f, b.z.to_f, c.x.to_f, c.y.to_f, c.z.to_f)
+        colors << color
       end
+    end
+
+    def self.hex(material)
+      return nil unless material
+
+      c = material.color
+      format('#%02X%02X%02X', c.red, c.green, c.blue)
     end
 
     def self.visible?(e)
@@ -177,11 +208,38 @@ module StlExportPlus
     # Returns the triangle count.
     def self.write(path, parts, settings, name, model = Sketchup.active_model)
       tmp = "#{path}.tmp"
-      count = write_file(tmp, parts, settings, name, model)
+      count = if settings['format'] == '3mf'
+                write_3mf(tmp, parts, settings, name, model)
+              else
+                write_file(tmp, parts, settings, name, model)
+              end
       File.rename(tmp, path)
       count
     ensure
       File.delete(tmp) if tmp && File.exist?(tmp)
+    end
+
+    # 3MF: one object per part, unit "millimeter" with the same numbers as
+    # the STL. Colors (setting on, at least one painted face): faces without
+    # material take the default front face color of the model.
+    def self.write_3mf(path, parts, settings, name, model)
+      scale = Units.scale(settings['unit'], model)
+      offsets = ground_offsets(parts, settings['ground'])
+      painted = settings['colors'] == 'on' && parts.any? { |p| p.colors && p.colors.any? }
+      default = painted ? default_color(model) : nil
+      objects = parts.each_with_index.map do |part, k|
+        dz = offsets[k]
+        coords = part.coords.each_with_index.map { |v, i| (i % 3 == 2 ? v + dz : v) * scale }
+        colors = painted ? part.colors.map { |c| c || default } : nil
+        { name: part.name, coords: coords, colors: colors }
+      end
+      ThreeMF.write(path, objects, title: name.to_s, application: "#{NAME} #{VERSION}")
+      parts.sum(&:triangles)
+    end
+
+    def self.default_color(model)
+      c = model.rendering_options['FaceFrontColor']
+      c ? format('#%02X%02X%02X', c.red, c.green, c.blue) : '#FFFFFF'
     end
 
     def self.write_file(path, parts, settings, name, model)

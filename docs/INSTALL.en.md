@@ -12,9 +12,16 @@
    page).
 2. In SketchUp: **Extensions > Extension Manager > Install Extension**.
 3. Choose `stl_export_plus.rbz` and accept.
-4. The toolbar **STL Export PLUS** (two buttons: *Export STL*, *Settings*) and
-   the menu **Extensions > STL Export PLUS** appear. If the toolbar is not
-   shown: View > Toolbars > STL Export PLUS.
+4. The toolbar **STL Export PLUS** (one button: *Export STL*) and the menu
+   **Extensions > STL Export PLUS** appear. If the toolbar is not shown:
+   View > Toolbars > STL Export PLUS.
+
+## Slicer (optional)
+
+The slicers installed on the PC are found by themselves (Bambu Studio,
+PrusaSlicer, OrcaSlicer, Snapmaker Orca). For Bambu Studio, turn on
+**single instance** in its preferences: the exported file then goes to the
+open Bambu Studio window instead of a new one.
 
 ## Shortcut key (optional)
 

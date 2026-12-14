@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.2.0 — 2026-12-14
+
+- **3MF export**: one object per selected group or component, with its name;
+  millimeters with the same numbers as the STL (same size in the slicer);
+  shared vertices (file 3 to 6 times smaller than a binary STL).
+- **Colors** in the 3MF: color of each face, else of its group or component,
+  else the default face color of the model.
+- **One button, one window**: *Export STL* opens the export window (all the
+  settings) with **Cancel**, **Export only** and **Export then open in
+  <slicer>**. The *Settings* button is removed.
+- **Open in the slicer** after the export: Bambu Studio, PrusaSlicer,
+  OrcaSlicer and Snapmaker Orca found on the PC, or any program (Browse).
+- **Selection line** at the top of the window, following the selection:
+  red (0 objects, Export greyed), green (all solid), orange (some not solid,
+  export still possible). No more problem window after the export, no more
+  error message when nothing is selected.
+- Fixed: the save dialog could open again and again (SketchUp timer bug);
+  one export now opens one save dialog.
+
 ## 1.0.0 — 2026-12-14
 
 First release.

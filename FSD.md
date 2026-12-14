@@ -6,27 +6,76 @@
 |---------|------|
 | `stl_export_plus.rb` | Chargeur (`SketchupExtension`) |
 | `stl_export_plus/main.rb` | Menu, barre d'outils, commande d'export en un clic |
-| `stl_export_plus/exporter.rb` | Collecte des triangles et écriture du STL |
+| `stl_export_plus/exporter.rb` | Collecte des triangles (et de leur couleur), écriture du STL, préparation du 3MF |
+| `stl_export_plus/threemf.rb` | Paquet 3MF (XML du modèle), sans API SketchUp |
+| `stl_export_plus/zip_writer.rb` | Écrivain ZIP minimal (Zlib), sans API SketchUp |
+| `stl_export_plus/slicers.rb` | Trancheurs installés, ouverture du fichier exporté |
 | `stl_export_plus/settings.rb` | Réglages (`Sketchup.read_default/write_default`, section `StlExportPlus`) et conversion d'unités |
-| `stl_export_plus/dialog.rb`, `html/settings.html` | Fenêtre de réglages (`UI::HtmlDialog`, `preferences_key` `StlExportPlusDlg`) |
-| `stl_export_plus/icons/` | Icônes 16 et 24 px (générées par `tools/make_icons.ps1`) |
+| `stl_export_plus/dialog.rb`, `html/settings.html` | Fenêtre d'export : réglages et boutons (`UI::HtmlDialog`, `preferences_key` `StlExportPlusExport`) |
+| `stl_export_plus/icons/` | Icône « STL+ » 16 et 24 px (générée par `tools/make_icons.ps1`) |
 | `tools/run_sketchup.ps1`, `tools/run_tests.rb` | Tests automatiques dans SketchUp |
+| `tools/make_3mf_samples.rb` | Fichiers 3MF d'essai pour les trancheurs (Ruby du PC) |
+| `tools/dialog_capture.rb`, `tools/capture_window.ps1` | Capture de la fenêtre d'export |
+| `tools/timer_loop_test.rb`, `tools/close_windows.ps1` | Vérifie qu'un export n'ouvre qu'une fenêtre d'enregistrement (fenêtres fermées automatiquement) |
 
-## Commande « Export STL »
+## Commande « Export STL » (seul bouton de la barre d'outils et du menu)
 
-1. Sélection vide → message, fin.
-2. `Exporter.collect(selection)` → parties + avertissements. Aucune face
+1. La fenêtre s'ouvre toujours ; sélection vide → ligne rouge, boutons d'export grisés.
+2. Fenêtre d'export (`Dialog`, `UI::HtmlDialog` « STL Export PLUS - Export ») :
+   réglages + boutons **Cancel**, **Export only**, **Export then open in
+   <trancheur>** (grisé si aucun programme ; Entrée = ce bouton, sinon
+   Export only ; Échap = Cancel). Un bouton d'export enregistre les réglages,
+   ferme la fenêtre et lance `StlExportPlus.run_export(ouvrir)` par
+   `UI.start_timer(0)` (la fenêtre d'enregistrement n'est pas ouverte depuis
+   le rappel du dialogue). Le minuteur s'arrête lui-même en premier
+   (`UI.stop_timer`) : sinon, défaut de SketchUp, un minuteur dont le bloc
+   ouvre une fenêtre modale se relance sans fin. `run_export` ignore en plus
+   tout appel fait pendant un export en cours (verrou).
+   En haut de la fenêtre, une ligne d'état de la sélection (`Dialog.check_data`,
+   `Exporter.collect(selection, false)` = contrôle sans calcul des triangles,
+   0,16 s pour 57 000 triangles) :
+   - rouge « 0 objects selected. » (rien de visible à exporter) : les deux
+     boutons d'export sont grisés ;
+   - vert « N objects selected, all solid. » ;
+   - orange « N objects selected, M not solid. » (M = objets de premier
+     niveau dont une partie n'est pas un solide fermé) : l'export reste
+     possible.
+   La fenêtre compare la sélection toutes les 0,5 s (minuteur répétitif) et
+   refait le contrôle si elle a changé : les observateurs de sélection de
+   SketchUp 2021 ne signalent pas tout (retrait d'un objet). Une modification
+   de la géométrie sans changement de sélection n'est pas vue avant la
+   réouverture de la fenêtre. Après l'export, plus de fenêtre d'avertissement.
+3. `run_export` : sélection vide → message ; `Exporter.collect(selection)` → parties + avertissements. Aucune face
    visible → message, fin (avant de demander le fichier).
-3. `UI.savepanel('Export STL', dossier du .skp, nom proposé)`. Nom proposé :
-   `<nom du skp>.stl`, ou `<nom du skp>_<nom de l'objet>.stl` si un seul
-   objet nommé est exporté ; `untitled.stl` si le modèle n'est pas
+4. `UI.savepanel('Export STL' | 'Export 3MF', dossier du .skp, nom proposé)`.
+   Extension `.stl` ou `.3mf` selon le format. Nom proposé :
+   `<nom du skp>.<ext>`, ou `<nom du skp>_<nom de l'objet>.<ext>` si un seul
+   objet nommé est exporté ; `untitled.<ext>` si le modèle n'est pas
    enregistré (dossier non imposé). Annuler → fin. Si l'utilisateur a tapé
-   un nom sans `.stl`, l'extension est ajoutée et le plugin demande avant de
+   un nom sans l'extension, elle est ajoutée et le plugin demande avant de
    remplacer un fichier existant (Windows n'a pas vu ce nom).
-4. `Exporter.write` : écriture dans `<fichier>.tmp` puis renommage ; en cas
+5. `Exporter.write` : écriture dans `<fichier>.tmp` puis renommage ; en cas
    d'erreur le `.tmp` est effacé et un message donne la cause.
-5. Avertissements éventuels → `UI.messagebox(..., MB_MULTILINE)` (30 lignes
-   au plus).
+6. « Export then open » : `Slicers.open` = `Process.spawn(exe, fichier)`
+   détaché, sans question ; aucun trancheur ou échec → message qui renvoie à
+   la liste Slicer.
+
+## Trancheurs (`Slicers`)
+
+- Détection : clés `Uninstall` (HKLM 64 bits, HKLM WOW6432Node, HKCU),
+  `DisplayName` reconnu (Bambu Studio, PrusaSlicer, OrcaSlicer, Snapmaker
+  Orca) ; programme cherché dans `InstallLocation`, puis `DisplayIcon`
+  (guillemets et `,0` retirés ; si le chemin est écrit deux fois, comme pour
+  OrcaSlicer, le dernier est gardé). Gardé seulement s'il existe. Relu à
+  chaque ouverture de la fenêtre d'export.
+- `open_in` : `auto` (jamais choisi) = premier trouvé dans l'ordre ci-dessus
+  (aucun trouvé → `other`) ; `other` = programme `open_other` (Browse...).
+- Aide sous la liste (Bambu Studio) : 3MF → nouveau projet, STL → ajouté au
+  plateau.
+- Comportement vérifié avec Bambu Studio 2.9.2 en instance unique : un
+  3MF ouvre un nouveau projet (proposition d'enregistrer le projet en cours),
+  un STL s'ajoute au plateau. Sans instance unique, chaque ouverture lance
+  une nouvelle fenêtre.
 
 ## Collecte (`Exporter.collect`)
 
@@ -45,8 +94,13 @@
   sommets inversé (b, c échangés).
 - Contrôle de solide, une fois par définition : chaque arête des faces
   visibles doit border exactement deux faces visibles. Sinon avertissement
-  `<chemin>: not a closed solid, N open edges (exported anyway).` Les
+  `<chemin>: not a closed solid, N open edges.` (le détail reste dans
+  `Result#warnings` ; la fenêtre n'affiche que le nombre d'objets). Les
   faces isolées sont contrôlées de la même façon entre elles.
+- Couleur de chaque triangle : `#RRGGBB` du matériau de la face (recto),
+  sinon du matériau hérité du groupe ou composant parent le plus proche
+  (comme l'affichage de SketchUp), sinon `nil`. Faces isolées : matériau de
+  la face seulement.
 
 ## Écriture (`Exporter.write`)
 
@@ -64,13 +118,36 @@
   `.skp` en ASCII (caractères non ASCII et espaces → `_`).
 - Écriture par blocs de 1 Mo.
 
+## Écriture 3MF (`Exporter.write_3mf`, `ThreeMF`, `ZipWriter`)
+
+- Même échelle et même pose au sol que le STL ; l'unité déclarée est
+  **toujours `millimeter`** (mêmes nombres que le STL, même taille dans le
+  trancheur : décision du 2026-12-14).
+- Une partie = un `<object type="model">` nommé (UTF-8, caractères XML
+  échappés) + un `<item>` de `<build>` sans transformation.
+- Sommets partagés : clé = coordonnées arrondies à 1e-6 ; triangles
+  devenus dégénérés supprimés. Nombres : 6 décimales au plus, zéros finaux
+  retirés.
+- Couleurs (réglage `colors` = on et au moins un triangle coloré) :
+  `<basematerials id="1">` (cœur du standard, choisi après essai dans Bambu
+  Studio), un `<base>` par couleur ; l'objet prend la couleur la plus
+  fréquente (`pid`/`pindex`), les autres triangles `pid="1" p1="i"`. Faces
+  sans matériau = couleur de face par défaut du modèle
+  (`rendering_options['FaceFrontColor']`). Sinon aucune couleur écrite.
+- Paquet : `[Content_Types].xml`, `_rels/.rels`, `3D/3dmodel.model`,
+  compressés (deflate), CRC32, sans ZIP64 (moins de 4 Go).
+- Métadonnées : `Title` = nom du `.skp`, `Application` = `STL Export PLUS <version>`.
+
 ## Réglages
 
 | Clé | Valeurs | Défaut |
 |-----|---------|--------|
 | `unit` | model, mm, cm, m, in, ft | model |
-| `format` | binary, ascii | binary |
+| `format` | binary, ascii (STL), 3mf | binary |
 | `ground` | off, object, selection | off |
+| `colors` | on, off (3MF seulement) | on |
+| `open_in` | auto, bambu, prusa, orca, snapmaker, other | auto |
+| `open_other` | chemin du programme (base64 dans les préférences) | vide |
 
 Valeur inconnue lue ou reçue → ignorée (valeur par défaut). La fenêtre
 affiche « Model unit (m) », sans nom d'unité si l'affichage du format

@@ -202,6 +202,32 @@ Rename-Item 'build/nom_plugin.zip' 'nom_plugin.rbz' -Force
 - Mettre un `<title>` dans le HTML d'un `HtmlDialog` charge par `set_html` : sinon la fenetre peut s'appeler « SketchUp » au debut.
 - Exemple complet : Alphanum Series (`builder.rb` `Builder::Job#step`, `place_tool.rb`, `progress.rb`).
 
+### Minuteur + fenetre modale = boucle sans fin (STL Export PLUS, 2026-12-14)
+- Un minuteur **non repetitif** (`UI.start_timer(0, false)`) dont le bloc ouvre une fenetre **modale** (`UI.savepanel`, `UI.openpanel`, `UI.messagebox`) **se relance sans fin** : une nouvelle fenetre toutes les ~0,5 s, SketchUp a tuer dans le Gestionnaire des taches. Reproduit et verifie en SketchUp 2021.
+- Parade obligatoire : le minuteur s'arrete lui-meme **en premier**, et un verrou empeche toute re-entree :
+  ```ruby
+  timer = nil
+  timer = UI.start_timer(0, false) do
+    UI.stop_timer(timer) if timer
+    run_export   # garde : return if @busy ; @busy = true ... ensure @busy = false
+  end
+  ```
+- Cas typique : depuis un rappel d'`HtmlDialog`, lancer une action qui ouvre la fenetre d'enregistrement. Test automatique (STL Export PLUS) : `tools/timer_loop_test.rb` + `tools/close_windows.ps1` ferment les vraies fenetres d'enregistrement (WM_CLOSE) et les comptent.
+
+### Suivre la selection dans une fenetre
+- Les `SelectionObserver` de SketchUp 2021 ne signalent pas tout : `selection.remove(e)` ne declenche aucun evenement (verifie). Pour qu'une fenetre suive la selection : minuteur **repetitif** de 0,5 s qui compare `selection.to_a.map(&:entityID)` a la derniere valeur et ne recalcule que si elle a change ; l'arreter dans `set_on_closed`. Le calcul doit rester rapide (ex. controle des solides sans triangulation : 0,16 s pour 57 000 triangles).
+
+### Verifier la mise en page d'un HtmlDialog
+- La capture d'ecran (`CopyFromScreen`) prend **ce qui est devant** : si l'utilisateur travaille sur le PC, ses propres fenetres (donnees privees) se retrouvent dans l'image. Ne capturer que sur un poste inoccupe, et effacer toute capture qui montre autre chose.
+- Methode sure : mesurer dans la page et renvoyer a Ruby par un rappel (`document.documentElement.scrollHeight`, `window.innerHeight`, `getBoundingClientRect()`, `className`, `disabled`).
+- Ecran de l'utilisateur : 1440 x 900 points (affichage 200 %) : une fenetre de plus de ~850 de haut ne tient pas.
+- `querySelector('input[value=3mf]')` leve une erreur (valeur sans guillemets commencant par un chiffre) : ecrire `[value="3mf"]`.
+
+### Ouvrir un fichier dans un autre programme (trancheur)
+- `pid = Process.spawn(exe, chemin)` puis `Process.detach(pid)` : fonctionne avec espaces et accents dans le chemin (verifie avec un faux programme `.bat` et `chcp 65001`). Ne pas compter sur l'association de fichiers de Windows (`.stl` / `.3mf` peuvent ouvrir un autre trancheur que celui voulu).
+- Programmes installes : cles `Uninstall` (HKLM, HKLM\WOW6432Node, HKCU) via `require 'win32/registry'` ; `DisplayIcon` peut contenir le chemin deux fois (`C:\OrcaSlicer\C:\OrcaSlicer\orca-slicer.exe`) : garder le dernier `X:\`.
+- Bambu Studio 2.9 avec « instance unique » : un 3MF s'ouvre comme nouveau projet (propose d'enregistrer l'ancien), un STL s'ajoute au plateau. Sans instance unique : une nouvelle fenetre a chaque fois.
+
 ### Ruby / tests automatiques
 - Ruby 2.7 : `File.dirname(chemin, niveau)` n'existe pas (Ruby 3.1) → imbriquer `File.dirname`.
 - **Ne jamais appeler `Sketchup.quit` depuis un rappel d'HtmlDialog** (`add_action_callback`) : plantage de SketchUp (BugSplat, `msvcrt-ruby270`). Fermer le dialogue, puis quitter depuis `UI.start_timer`.

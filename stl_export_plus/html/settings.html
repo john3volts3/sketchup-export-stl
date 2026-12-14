@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html><head><meta charset="utf-8"><title>STL Export PLUS - Settings</title>
+<html><head><meta charset="utf-8"><title>STL Export PLUS - Export</title>
 <style>
  body{font-family:'Segoe UI',Arial,sans-serif;font-size:12px;margin:10px 12px;color:#222;}
  h3{margin:0 0 8px;}
@@ -12,17 +12,26 @@
  .row input[type=radio]{vertical-align:middle;margin:0 4px 0 0;}
  select{padding:1px 3px;}
  .hint{font-size:11px;color:#555;line-height:15px;margin:2px 0;}
- .stage{width:100%;max-width:360px;height:110px;background:#fafafa;border:1px solid #ddd;border-radius:3px;margin:4px 0 2px;}
- .stage svg{width:100%;height:110px;}
+ .stage{width:100%;max-width:300px;height:80px;background:#fafafa;border:1px solid #ddd;border-radius:3px;margin:4px 0 2px;}
+ .stage svg{width:100%;height:80px;}
  .part{fill:#7aa7d8;stroke:#2f5d8f;stroke-width:1.5;}
  .ghost{fill:none;stroke:#b5c4d4;stroke-width:1;stroke-dasharray:3 3;}
  .ground{stroke:#555;stroke-width:1.5;}
  .lbl{font-size:10px;fill:#666;}
+ .off{color:#999;}
+ #open_in{margin-left:4px;}
  .btns{text-align:right;margin-top:10px;}
- .btns button{padding:5px 16px;margin:0 0 0 8px;cursor:pointer;}
+ .btns button{padding:5px 12px;margin:4px 0 0 8px;cursor:pointer;white-space:nowrap;}
+ .btns button:disabled{cursor:default;}
+ .check{border:1px solid #ccc;border-radius:3px;padding:5px 8px;margin:0 0 8px;line-height:16px;font-weight:bold;}
+ .check.ok{background:#eaf6ee;border-color:#8cc5a0;color:#1d6b3f;}
+ .check.warn{background:#fff4e5;border-color:#f0b060;color:#8a4b00;}
+ .check.empty{background:#fde8e8;border-color:#e08080;color:#a00000;}
  .primary{background:#2e8b57;color:#fff;border:1px solid #1d6b3f;border-radius:3px;}
 </style></head><body>
 <h3>STL Export PLUS <small id="version"></small></h3>
+
+<div class="check" id="check">Checking the selection...</div>
 
 <fieldset><legend>Unit</legend>
  <div class="row">
@@ -40,9 +49,14 @@
 
 <fieldset><legend>Format</legend>
  <div class="row">
-  <label><input type="radio" name="format" value="binary"> Binary (smaller file)</label>
-  <label><input type="radio" name="format" value="ascii"> ASCII (text)</label>
+  <label><input type="radio" name="format" value="binary"> STL binary</label>
+  <label><input type="radio" name="format" value="ascii"> STL ASCII</label>
+  <label><input type="radio" name="format" value="3mf"> 3MF</label>
  </div>
+ <div class="row" id="colors-row">
+  <label><input type="checkbox" id="colors"> Colors (SketchUp colors of the faces and objects)</label>
+ </div>
+ <div class="hint" id="format-hint"></div>
 </fieldset>
 
 <fieldset><legend>Place on the ground (Z = 0)</legend>
@@ -60,16 +74,33 @@
   <rect class="part" id="p2" x="200" y="20" width="60" height="40"/>
  </svg></div>
  <div class="hint" id="ground-hint"></div>
- <div class="hint">Done in the STL file only: the model is not changed. Groups and components are moved whole.</div>
+ <div class="hint">Done in the exported file only: the model is not changed. Groups and components are moved whole.</div>
+</fieldset>
+
+<fieldset><legend>Slicer</legend>
+ <div class="row">Open in <select id="open_in"></select></div>
+ <div class="row" id="other-row">
+  <input type="text" id="open_other" readonly style="width:240px;padding:1px 3px;vertical-align:middle">
+  <button id="browse" style="margin-left:6px;vertical-align:middle">Browse...</button>
+ </div>
+ <div class="hint" id="open-hint"></div>
 </fieldset>
 
 <div class="btns">
  <button id="cancel">Cancel</button>
- <button id="ok" class="primary">OK</button>
+ <button id="export">Export only</button>
+ <button id="export_open" class="primary">Export then open in slicer</button>
 </div>
 
 <script>
  var modelUnit = '';
+ var checkState = 'ok';
+ var slicers = [];
+ var FORMAT_HINTS = {
+   binary: 'STL, smaller file. All the objects in one mesh.',
+   ascii: 'STL as text, readable in a text editor. All the objects in one mesh.',
+   '3mf': 'Each object kept apart and named, with its colors. Same size in the slicer as the STL.'
+ };
  var GROUND_HINTS = {
    off: 'The objects keep their position.',
    object: 'Each selected object is moved down to Z = 0 on its own.',
@@ -94,11 +125,44 @@
    $('unit-hint').textContent = u === 'model'
      ? '1 in the model = 1 in the file (no scaling). Slicers read the numbers as millimeters.'
      : 'Lengths are converted to ' + name + '. Slicers read the numbers as millimeters.';
+   var f = radio('format') || 'binary';
+   $('format-hint').textContent = FORMAT_HINTS[f];
+   $('colors').disabled = f !== '3mf';
+   $('colors-row').className = f === '3mf' ? 'row' : 'row off';
    var g = radio('ground') || 'off';
    $('ground-hint').textContent = GROUND_HINTS[g];
    var y = GROUND_Y[g];
    $('p1').setAttribute('y', y[0] - 35);
    $('p2').setAttribute('y', y[1] - 40);
+   var o = $('open_in').value;
+   $('other-row').style.display = o === 'other' ? '' : 'none';
+   var label = '';
+   $('open_in').title = '';
+   if (o === 'other') {
+     var p = $('open_other').value;
+     label = p ? p.replace(/^.*[\\/]/, '').replace(/\.[^.]*$/, '') : '';
+   }
+   for (var i = 0; i < slicers.length; i++) if (slicers[i].id === o) { label = slicers[i].name; $('open_in').title = slicers[i].exe; }
+   var hint = '';
+   if (!label) hint = 'Choose the program of the slicer (.exe) for the button "Export then open".';
+   else if (o === 'bambu') hint = f === '3mf' ? 'Bambu Studio opens the 3MF as a new project (it offers to save the current one).'
+                                              : 'Bambu Studio adds the STL to the current plate.';
+   $('open-hint').textContent = hint;
+   $('export_open').textContent = label ? 'Export then open in ' + label : 'Export then open in slicer';
+   var blocked = checkState === 'empty';
+   $('export_open').disabled = !label || blocked;
+   $('export_open').className = label && !blocked ? 'primary' : '';
+   $('export').disabled = blocked;
+ }
+ function showCheck(data) {
+   checkState = data.state;
+   $('check').className = 'check ' + data.state;
+   $('check').textContent = data.text;
+   update();
+ }
+ function setOther(path) {
+   if (path) $('open_other').value = path;
+   update();
  }
  function init(data) {
    modelUnit = data.model_unit || '';
@@ -106,19 +170,35 @@
    $('opt-model').textContent = modelUnit ? 'Model unit (' + modelUnit + ')' : 'Model unit';
    $('unit').value = data.values.unit;
    setRadio('format', data.values.format);
+   $('colors').checked = data.values.colors === 'on';
    setRadio('ground', data.values.ground);
+   slicers = data.slicers || [];
+   var sel = $('open_in');
+   sel.innerHTML = '';
+   var add = function (value, text) { var op = document.createElement('option'); op.value = value; op.textContent = text; sel.appendChild(op); };
+   for (var i = 0; i < slicers.length; i++) add(slicers[i].id, slicers[i].name);
+   add('other', 'Other program...');
+   sel.value = data.open_in;
+   if (!sel.value) sel.value = 'other';
+   $('open_other').value = data.values.open_other || '';
    update();
  }
  $('unit').addEventListener('change', update);
+ $('open_in').addEventListener('change', update);
+ $('browse').addEventListener('click', function () { sketchup.browse($('open_other').value); });
  var inputs = document.getElementsByTagName('input');
  for (var i = 0; i < inputs.length; i++) inputs[i].addEventListener('change', update);
- $('ok').addEventListener('click', function () {
-   sketchup.save(JSON.stringify({unit: $('unit').value, format: radio('format'), ground: radio('ground')}));
- });
+ function doExport(openSlicer) {
+   sketchup.export(JSON.stringify({unit: $('unit').value, format: radio('format'), ground: radio('ground'),
+                                   colors: $('colors').checked ? 'on' : 'off', open_in: $('open_in').value,
+                                   open_other: $('open_other').value}), openSlicer);
+ }
+ $('export').addEventListener('click', function () { if (!$('export').disabled) doExport(false); });
+ $('export_open').addEventListener('click', function () { if (!$('export_open').disabled) doExport(true); });
  $('cancel').addEventListener('click', function () { sketchup.cancel(); });
  document.addEventListener('keydown', function (e) {
    if (e.key === 'Escape') sketchup.cancel();
-   if (e.key === 'Enter') $('ok').click();
+   if (e.key === 'Enter' && !$('export').disabled) doExport(!$('export_open').disabled);
  });
  sketchup.ready();
 </script>

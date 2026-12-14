@@ -1,5 +1,5 @@
 # encoding: UTF-8
-# STL Export PLUS - menu, toolbar and the one-click export.
+# STL Export PLUS - menu, toolbar and the export (from the export window).
 
 require 'sketchup.rb'
 
@@ -7,12 +7,35 @@ module StlExportPlus
   PLUGIN_DIR = File.dirname(__FILE__) unless defined?(PLUGIN_DIR)
   NAME = 'STL Export PLUS'.freeze unless defined?(NAME)
 
-  %w[version settings exporter dialog].each do |f|
+  %w[version settings zip_writer threemf exporter slicers dialog].each do |f|
     load File.join(PLUGIN_DIR, "#{f}.rb")
   end
 
-  # One-click export of the selection with the saved settings.
+  # Toolbar and menu: opens the export window (settings and Export buttons).
+  # Nothing selected: the window says so (red line, Export buttons greyed).
   def self.export
+    return unless Sketchup.active_model
+
+    Dialog.show
+  end
+
+  # Called by the export window (settings saved, window closed): exports the
+  # selection, then opens the file in the slicer when open_slicer is true.
+  # A call made while an export is running is ignored (no loop possible).
+  def self.run_export(open_slicer)
+    if @exporting
+      puts "[#{NAME}] Export already running: call ignored."
+      return
+    end
+    @exporting = true
+    begin
+      export_selection(open_slicer)
+    ensure
+      @exporting = false
+    end
+  end
+
+  def self.export_selection(open_slicer)
     model = Sketchup.active_model
     return unless model
 
@@ -29,7 +52,7 @@ module StlExportPlus
       return
     end
 
-    path = ask_path(model, result)
+    path = ask_path(model, result, settings['format'] == '3mf' ? '.3mf' : '.stl')
     return unless path
 
     begin
@@ -39,26 +62,27 @@ module StlExportPlus
       return
     end
     puts "[#{NAME}] #{result.triangles} triangles written to #{path}"
-    report(result.warnings) unless result.warnings.empty?
+    # The problems were shown in the export window before the export.
+    open_in_slicer(path, Slicers.target(settings)) if open_slicer
   rescue StandardError => e
     UI.messagebox("#{NAME}\n\nError: #{e.message}")
     puts "[#{NAME}] #{e.class}: #{e.message}\n#{e.backtrace.first(5).join("\n")}"
   end
 
   # Windows save dialog, next to the .skp, name starting with the .skp name.
-  def self.ask_path(model, result)
+  def self.ask_path(model, result, ext)
     dir = model.path.empty? ? '' : File.dirname(model.path)
     base = model.path.empty? ? 'untitled' : File.basename(model.path, '.*')
     names = result.parts.map(&:name).reject { |n| n == Exporter::LOOSE || n == 'Group' || n.start_with?('<') }
     base = "#{base}_#{names.first}" if result.parts.size == 1 && names.size == 1
-    file = "#{base.gsub(%r{[\\/:*?"<>|]}, '_')}.stl"
-    path = UI.savepanel('Export STL', dir, file)
+    file = "#{base.gsub(%r{[\\/:*?"<>|]}, '_')}#{ext}"
+    path = UI.savepanel("Export #{ext[1..-1].upcase}", dir, file)
     return nil unless path
 
-    return path if File.extname(path).casecmp('.stl').zero?
+    return path if File.extname(path).casecmp(ext).zero?
 
     # Extension added here: Windows did not check this name, ask before replacing.
-    path = "#{path}.stl"
+    path = "#{path}#{ext}"
     if File.exist?(path)
       answer = UI.messagebox("#{File.basename(path)} already exists.\nDo you want to replace it?", MB_YESNO)
       return nil unless answer == IDYES
@@ -70,32 +94,29 @@ module StlExportPlus
     model.path.empty? ? 'model' : File.basename(model.path, '.*')
   end
 
-  def self.report(warnings)
-    shown = warnings.first(30)
-    shown << "... and #{warnings.size - 30} more." if warnings.size > 30
-    UI.messagebox("The STL file was written, with these problems:\n\n#{shown.join("\n")}", MB_MULTILINE, NAME)
+  def self.open_in_slicer(path, slicer)
+    unless slicer
+      UI.messagebox("#{NAME}\n\nThe file was written, but no slicer is chosen: choose one in the Slicer list.")
+      return
+    end
+    Slicers.open(slicer['exe'], path)
+  rescue StandardError => e
+    UI.messagebox("#{NAME}\n\nThe file was written, but #{slicer['name']} could not be started:\n#{e.message}\n\n" \
+                  'Choose the program in the Slicer list.')
   end
 
   unless defined?(@loaded) && @loaded
     cmd_export = UI::Command.new('Export STL') { export }
     cmd_export.tooltip = "#{NAME}: Export STL"
-    cmd_export.status_bar_text = 'Export the selected objects to one STL file with the saved settings.'
+    cmd_export.status_bar_text = 'Export the selected objects to one STL or 3MF file, then open it in the slicer if wanted.'
     cmd_export.small_icon = File.join(PLUGIN_DIR, 'icons', 'export_16.png')
     cmd_export.large_icon = File.join(PLUGIN_DIR, 'icons', 'export_24.png')
 
-    cmd_settings = UI::Command.new('Settings') { Dialog.show }
-    cmd_settings.tooltip = "#{NAME}: Settings"
-    cmd_settings.status_bar_text = 'Unit, format (binary or ASCII) and placing on the ground of the STL export.'
-    cmd_settings.small_icon = File.join(PLUGIN_DIR, 'icons', 'settings_16.png')
-    cmd_settings.large_icon = File.join(PLUGIN_DIR, 'icons', 'settings_24.png')
-
     menu = UI.menu('Extensions').add_submenu(NAME)
     menu.add_item(cmd_export)
-    menu.add_item(cmd_settings)
 
     toolbar = UI::Toolbar.new(NAME)
     toolbar.add_item(cmd_export)
-    toolbar.add_item(cmd_settings)
     toolbar.restore
 
     @loaded = true
