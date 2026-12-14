@@ -1,0 +1,55 @@
+ il faut réaliser un plugin qui automatise l'export en STL. 
+
+Actuellement, j'utilise le plugin skp_to_dxf qui est en open source.
+J'ai déjà modifié un peu les sources pour qu'il propose STL par défaut. Il faut reprendre seulement la code qui correspond à l'export en STL de ce plugin. 
+Quand je choisis STL, il choisis l'unité m par défaut, de cette façon, 1 reste 1. Il ne faut pas apporter de facteur d'échelle.
+Il faut peut-être faire une fenêtre de paramètre avec au moins le choix de l''unité pour le cas ou ? 
+Les paramètres sont sauvegadrés enbtre session. Les paramètres de tailes de la fenêtre aussi.
+
+A. Comportement de base
+
+
+1. Si rien n'est sélectionné, que doit faire le plugin ?  afficher un message d'erreur.
+2. Un seul fichier pour toute la sélection.
+3. Nom du fichiers stl : Proposer un nom de fichier commencant pas le nom du fichier SKP en cours.
+4. Dossier de destination : à côté du .skp. si le modèle n'est pas encore enregistrer, simplement demander le dossier de destination.
+5. Fichier déjà présent :  on demande, ou on ajoute un suffixe ?
+   Utiliser l'explorateur de fichier pour dispoiser des optionhs de sauvegardes standard de l'OS. (ici Windows).
+
+B. Échelle, unités, orientation
+
+6. Beaucoup de vos modèles sont dessinés à l'échelle ×1000. Faut-il un facteur de réduction à l'export (÷1000, ou un réglage libre) ? Comme actuellement par défaut dans  skp_to_dxf
+7. Unité du STL : toujours en mm (habituel pour les trancheurs), ou l'unité du modèle ? Comme actuellement par défaut dans  skp_to_dxf
+8. Format : binaire (plus léger), ASCII, ou au choix ?  Au choix dans la fenêtre de paramètres.
+9. poser chaque objet à Z = 0 : Intégrer le plugin sketchup-place-to-ground et l'appeler automatiquement s'i c'est spécifié dans ma fenêtre de paramètres.
+
+
+C. Géométrie et contrôles
+
+10. Objet qui n'est pas un solide (pas étanche) : on l'exporte quand même avec un avertissement.
+11. Groupes et composants imbriqués : ne pas fusionner.
+12. Objets cachés ou sur des balises masquées : on les ignore. 
+13. Solides à soustraire (couleur « subtract » de Solid Batch / Solid Progress, rouge par défaut) : on les traite avant l'export
+14. Objets en miroir (échelle négative) : On corrige automatiquement l'orientation des faces.
+
+D. Moteur d'export
+
+15. utiliser skp_to_dxf sauf si tu as une meilleure stratégie.
+
+E. Interface
+
+
+16. Déclenchement : bouton de barre d'outils et menu Extensions. Export en un clic avec les derniers.  Il faut les deux (un bouton « Export » et un bouton « Settings »).
+17. Fenêtre de réglages : style HtmlDialog comme Vis Filets, ça vous convient ? Oui.
+18. Après l'export : Seulement afficher une fenêtre d'arreurs s'il y en as.
+19. Raccourci clavier souhaité ? (il se définit dans les préférences de SketchUp ; je donnerai seulement un nom de commande clair) Je m'en occuperais.
+
+F. Projet
+
+20. Nom affiché du plugin "STL Export PLUS" ? J'en déduirai le module Ruby et le nom du dossier.
+21. Versions de SketchUp visées : 2021 seulement, ou d'autres aussi ? 2012 pour commencer, on verra pour 2017 à 2027 plus tard.
+22. Icônes : je les dessine (PNG 16/24 px), ou vous les fournissez ?  Crée un logo simple genre "STL+" en bien lisible
+23. Diffusion : dépôt GitHub privé comme vos autres plugins ? Oui. 
+    Une publication publique est-elle prévue (Extension Warehouse ou GitHub public) ? Oui
+24. Tests automatiques : je réutilise le lanceur tools/run_sketchup.ps1 de Path Bend / Alphanum Series ? Oui.
+25. Plugin de référence : un de vos plugins existants doit-il servir de modèle pour la structure ou le style ? Bah, tu as déjà des skills et les derniers plugins pour info.
