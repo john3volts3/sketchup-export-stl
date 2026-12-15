@@ -26,11 +26,14 @@ module StlExportPlus
         value = Sketchup.read_default(PREF, key, default).to_s
         h[key] = ALLOWED[key].include?(value) ? value : default
       end
+      # begin/rescue and unpack(...).first: SketchUp 2017 runs Ruby 2.2.
       TEXTS.each do |key, default|
-        raw = Sketchup.read_default(PREF, key, nil)
-        values[key] = raw ? raw.to_s.unpack1('m0').force_encoding('UTF-8') : default
-      rescue StandardError
-        values[key] = default
+        begin
+          raw = Sketchup.read_default(PREF, key, nil)
+          values[key] = raw ? raw.to_s.unpack('m0').first.force_encoding('UTF-8') : default
+        rescue StandardError
+          values[key] = default
+        end
       end
       values
     end

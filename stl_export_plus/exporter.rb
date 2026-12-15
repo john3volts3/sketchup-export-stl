@@ -34,7 +34,7 @@ module StlExportPlus
 
     Result = Struct.new(:parts, :warnings) do
       def triangles
-        parts.sum(&:triangles)
+        parts.inject(0) { |s, p| s + p.triangles }
       end
     end
 
@@ -234,7 +234,7 @@ module StlExportPlus
         { name: part.name, coords: coords, colors: colors }
       end
       ThreeMF.write(path, objects, title: name.to_s, application: "#{NAME} #{VERSION}")
-      parts.sum(&:triangles)
+      parts.inject(0) { |s, p| s + p.triangles }
     end
 
     def self.default_color(model)
@@ -247,7 +247,7 @@ module StlExportPlus
       offsets = ground_offsets(parts, settings['ground'])
       ascii = settings['format'] == 'ascii'
       name = ascii_name(name)
-      count = parts.sum(&:triangles)
+      count = parts.inject(0) { |s, p| s + p.triangles }
       File.open(path, 'wb') do |f|
         if ascii
           f.write("solid #{name}\n")
@@ -255,7 +255,7 @@ module StlExportPlus
           f.write("STL Export PLUS - #{name}"[0, 80].ljust(80, ' '))
           f.write([count].pack('V'))
         end
-        buffer = String.new(encoding: Encoding::BINARY)
+        buffer = String.new.force_encoding(Encoding::BINARY) # no String.new(encoding:) (Ruby 2.3): SketchUp 2017
         parts.each_with_index do |part, k|
           dz = offsets[k]
           c = part.coords

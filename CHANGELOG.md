@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.0 — 2026-12-15
+
+- **SketchUp 2017 and later** (Windows): the plugin no longer used Ruby 2.3+
+  features, so SketchUp 2017 (Ruby 2.2) failed to load it ("Load Errors").
+  Same behaviour and same files as before in SketchUp 2021. Tested with
+  SketchUp 2017 and 2021; compatibility table in the install guide.
+
 ## 1.3.0 — 2026-12-15
 
 - **Open in slicer without a save dialog** (new main button, Enter): the

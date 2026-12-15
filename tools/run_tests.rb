@@ -1,7 +1,8 @@
 # encoding: UTF-8
 # STL Export PLUS - development tool: -RubyStartup test script used by
 #   powershell -File tools\run_sketchup.ps1 -Script tools\run_tests.rb -Report tools\results\tests.txt -Deploy
-# The plugin is loaded by SketchUp (deployed copy). The model is never saved.
+# The plugin is loaded by SketchUp (deployed copy). The test model is saved only
+# in tools\results (test of "Open in slicer", next to the .skp).
 
 require 'fileutils'
 require 'zlib'
@@ -16,6 +17,8 @@ UI.start_timer(4, false) {
     log.call("#{ok ? 'PASS' : 'FAIL'} #{label}#{detail.to_s.empty? ? '' : " - #{detail}"}")
   }
   near = ->(a, b, tol = 1e-3) { (a - b).abs <= tol * [1.0, b.abs].max }
+  # Ruby 2.2 (SketchUp 2017): no Array#tally, Hash#slice, Array#sum.
+  tally = lambda { |list| list.each_with_object(Hash.new(0)) { |x, h| h[x] += 1 } }
   begin
     mod = StlExportPlus
     ex = mod::Exporter
@@ -45,7 +48,7 @@ UI.start_timer(4, false) {
         v.each_slice(3) { |t| tris << t }
         normals = data.scan(/facet normal\s+(\S+)\s+(\S+)\s+(\S+)/).map { |a| a.map(&:to_f) }
       else
-        n = data[80, 4].unpack1('V')
+        n = data[80, 4].unpack('V').first
         n.times do |i|
           a = data[84 + 50 * i, 48].unpack('e12')
           normals << a[0, 3]
@@ -55,7 +58,8 @@ UI.start_timer(4, false) {
       { data: data, tris: tris, normals: normals }
     }
     volume = lambda { |tris|
-      tris.sum do |a, b, c|
+      tris.inject(0.0) do |sum, (a, b, c)|
+        sum +
         (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
       end
     }
@@ -79,7 +83,7 @@ UI.start_timer(4, false) {
     check.call('ascii: volume +1000 (outward normals)', near.call(volume.call(stl[:tris]), 1000.0), volume.call(stl[:tris]).round(4))
     bb = bounds.call(stl[:tris])
     check.call('ascii: model unit, 1 = 1', near.call(bb[2][0], 5) && near.call(bb[2][1], 15) && near.call(bb[0][1], 10), bb.inspect)
-    check.call('ascii: unit normals', stl[:normals].all? { |n| near.call(Math.sqrt(n.sum { |x| x * x }), 1.0) })
+    check.call('ascii: unit normals', stl[:normals].all? { |n| near.call(Math.sqrt(n.inject(0.0) { |s, x| s + x * x }), 1.0) })
     check.call('ascii: solid / endsolid', stl[:data].start_with?('solid Test_model') && stl[:data].rstrip.end_with?('endsolid Test_model'))
     check.call('cube: no warning', res.warnings.empty?, res.warnings.inspect)
 
@@ -292,9 +296,9 @@ UI.start_timer(4, false) {
     deflt = format('#%02X%02X%02X', front.red, front.green, front.blue)
     c1 = r3[:objects][0][:colors] || []
     c2 = r3[:objects][1][:colors] || []
-    check.call('3mf colors: face color and inherited object color', c1.count('#E02020') == 2 && c1.count('#2050E0') == 10, c1.tally.inspect)
+    check.call('3mf colors: face color and inherited object color', c1.count('#E02020') == 2 && c1.count('#2050E0') == 10, tally.call(c1).inspect)
     check.call('3mf colors: nested inherited, unpainted = default face color', c2.count('#E02020') == 12 && c2.count(deflt) == 12,
-               "#{c2.tally.inspect} default #{deflt}")
+               "#{tally.call(c2).inspect} default #{deflt}")
     _, r3, = m3.call([pc, g4], 'colors_off.3mf', 'colors' => 'off')
     check.call('3mf colors off: no colors written', r3[:palette].empty? && r3[:objects].all? { |x| x[:colors].nil? })
     _, stl, = export.call([pc], 'painted.stl')
@@ -310,7 +314,7 @@ UI.start_timer(4, false) {
     check.call('ascii name', ex.ascii_name('Pièce été 2') == 'Pi_ce__t__2', ex.ascii_name('Pièce été 2'))
     orig = mod::Settings.load
     mod::Settings.save('unit' => 'mm', 'format' => '3mf', 'ground' => 'object', 'colors' => 'off')
-    check.call('settings saved', mod::Settings.load.slice('unit', 'format', 'ground', 'colors') == { 'unit' => 'mm', 'format' => '3mf', 'ground' => 'object', 'colors' => 'off' })
+    check.call('settings saved', mod::Settings.load.select { |k, _| %w[unit format ground colors].include?(k) } == { 'unit' => 'mm', 'format' => '3mf', 'ground' => 'object', 'colors' => 'off' })
     mod::Settings.save('unit' => 'xx', 'format' => 'yy', 'ground' => 'zz')
     check.call('invalid settings ignored', mod::Settings.load['unit'] == 'mm')
     mod::Settings.save(orig)
@@ -467,14 +471,19 @@ UI.start_timer(4, false) {
       mod::Settings.save('format' => 'binary', 'open_in' => 'other', 'open_other' => 'C:/Fake/slicer.exe')
       UI.define_singleton_method(:savepanel) { |*_args| panels += 1; nil }
       sl.define_singleton_method(:open) { |exe, path| opened << [exe, path]; 0 }
-      model.define_singleton_method(:path) { skp }
+      # The test model is really saved (SketchUp 2017 refuses a singleton method on the model).
+      File.delete(skp) if File.exist?(skp)
+      model.save(skp)
+      check.call('test model saved next to the results', File.exist?(skp) && File.expand_path(model.path) == File.expand_path(skp), model.path)
       model.selection.clear
       model.selection.add(a)
       mod.run_export('open')
       size1 = File.exist?(expected) ? File.size(expected) : 0
       check.call('open: no save dialog', panels.zero?, panels)
       check.call('open: file written next to the .skp', size1 > 84, expected)
-      check.call('open: slicer started with that file', opened == [['C:/Fake/slicer.exe', expected]], opened.inspect)
+      # model.path may use backslashes: paths compared after File.expand_path.
+      check.call('open: slicer started with that file',
+                 opened.map { |e, f| [e, File.expand_path(f)] } == [['C:/Fake/slicer.exe', File.expand_path(expected)]], opened.inspect)
       File.binwrite(expected, 'old')
       mod.run_export('open')
       check.call('open again: file replaced without question', panels.zero? && File.size(expected) == size1 && opened.size == 2)
@@ -482,13 +491,11 @@ UI.start_timer(4, false) {
       mod.run_export('save')
       check.call('save: save dialog, slicer not started', panels == 1 && opened.size == 2)
     ensure
-      model.singleton_class.send(:remove_method, :path) if model.singleton_methods.include?(:path)
       sl.define_singleton_method(:open, original_open)
       UI.define_singleton_method(:savepanel, original_savepanel)
       mod::Settings.save(orig3)
       model.selection.clear
     end
-    check.call('model path restored', model.path.empty?)
     check.call('settings restored (open test)', mod::Settings.load == orig3)
 
     # --- Menu ---------------------------------------------------------------

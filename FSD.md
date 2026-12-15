@@ -164,6 +164,12 @@ d'unité est désactivé dans le modèle.
 
 ## Limitations
 
+- SketchUp 2017 et plus récent (Windows) : le code reste compatible avec
+  Ruby 2.2 (SketchUp 2017/2018) — pas de `<<~`, `&.`, `Array#sum`,
+  `String#unpack1`, `String.new(encoding:)`, ni de `rescue` directement dans
+  un bloc `do ... end`. Vérifié par les tests automatiques dans SketchUp 2017
+  et 2021 (tableau de compatibilité : `docs/INSTALL.fr.md`).
+
 - Faces retournées dans le modèle : écrites telles quelles.
 - Pas de barre de progression : un très gros modèle bloque SketchUp le
   temps de l'export (voir la mesure de vitesse des tests).

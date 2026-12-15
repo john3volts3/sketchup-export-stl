@@ -116,6 +116,15 @@ if ((Test-Path $prefs) -and (Get-Item $prefs).Length -gt 20MB) {
     }
 }
 
+# Audible signal before SketchUp opens: the user may not be looking at the
+# screen when a test window appears.
+try {
+    [System.Media.SystemSounds]::Exclamation.Play()
+    Start-Sleep -Milliseconds 500
+    [Console]::Beep(880, 250)
+    [Console]::Beep(1175, 350)
+} catch { }
+
 $start = Get-Date
 Write-Host "SketchUp $Version - running $Script ..."
 $process = Start-Process $exe -ArgumentList '-RubyStartup', ('"{0}"' -f $Script) -PassThru

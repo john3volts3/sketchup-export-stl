@@ -4,9 +4,23 @@
 
 ## Prérequis
 
-- SketchUp 2021 pour Windows (testé). Les autres versions ne sont pas encore
-  testées.
+- SketchUp 2017 ou plus récent, pour **Windows**.
 - macOS n'est pas pris en charge.
+
+### Compatibilité
+
+| SketchUp | Ruby | Statut |
+|----------|------|--------|
+| 2017 | 2.2 | **Testé** (tests automatiques et fenêtre d'export) |
+| 2018 | 2.2 | Très probable : même Ruby et même type de fenêtre que 2017 |
+| 2019, 2020 | 2.5 | Très probable : entre les deux versions testées |
+| 2021 | 2.7 | **Testé** (tests automatiques et usage quotidien) |
+| 2022, 2023 | 2.7 | Très probable : même Ruby que 2021 |
+| 2024 et plus récent | 3.2 | Probable : le code n'utilise rien de ce que Ruby 3 a retiré ; non testé |
+| 2016 et plus ancien | — | Non pris en charge (pas de fenêtre `UI::HtmlDialog`) |
+
+Les dossiers de balises (un dossier masqué écarte ses objets) existent à
+partir de SketchUp 2021 ; les versions plus anciennes n'en ont simplement pas.
 
 ## Installation
 

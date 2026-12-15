@@ -172,3 +172,32 @@ Demande : pouvoir envoyer directement au trancheur sans passer par la sauvegarde
 | 13:01 | `CHANGELOG.md`, `docs/INSTALL.en.md`, `docs/INSTALL.fr.md` | Section 1.3.0 ; « macOS n'est pas pris en charge » |
 | 13:02 | `build/stl_export_plus.rbz` | Paquet reconstruit (12 fichiers, ZIP vérifié) ; fichiers déployés identiques au dépôt. Tests 105/105 PASS sur ce code (seul `version.rb` a changé depuis, syntaxe vérifiée) |
 | 13:02 | — | Skill `sketchup-plugin` inchangé depuis la copie du 2026-12-14 : pas de nouvelle copie |
+
+### Compatibilité SketchUp 2017 (branche `compat-2017`)
+
+Demande : tester en SketchUp 2017 (seule autre version disponible ; 2023 sans licence) et indiquer dans la doc la probabilité pour les autres versions. Consignes : 2017 pas prioritaire, ne pas casser 2021 ; point de retour avant tout changement.
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 14:40 | — | Diagnostic dans SketchUp 2017 (17.2, Ruby 2.2.4, Chrome 52) : fenêtre « Load Errors » (lue puis fermée par WM_CLOSE, sans capture) : `settings.rb` (`rescue` dans un bloc `do`) et `threemf.rb` (`<<~`, `&.`) ne compilent pas → plugin non chargé ; `Array#sum`, `String#unpack1` absents ; API (HtmlDialog, unités, registre, Zlib) présentes |
+| 14:50 | — | Tag `v1.3.0-ok-2021` (point de retour, poussé) ; branche `compat-2017` |
+| 14:55 | `stl_export_plus/threemf.rb` | `<<~XML` → `<<-XML.gsub(/^ {6}/, '')` ; `&.first` → test explicite |
+| 14:55 | `stl_export_plus/exporter.rb` | `parts.sum(&:triangles)` → `inject` (3 endroits) ; `String.new(encoding:)` → `String.new.force_encoding` |
+| 14:55 | `stl_export_plus/settings.rb` | `begin/rescue` dans le bloc ; `unpack1` → `unpack(...).first` |
+| 14:56 | — | Équivalence vérifiée avec Ruby 3.3 : ancien et nouveau code, mêmes entrées → même SHA-256 (XML 3MF avec/sans couleurs, constantes, réglages lus, cas d'erreur) |
+| 15:00 | `tools/run_tests.rb` | Compatible Ruby 2.2 (`tally`, `slice`, `sum`, `unpack1`) ; modèle de test réellement enregistré dans `tools/results` au lieu d'une méthode ajoutée à `model` (refusée par SketchUp 2017 : « expected Sketchup::Model ») ; chemins comparés après `File.expand_path` |
+| 15:05 | `tools/run_sketchup.ps1` | Signal sonore avant le lancement de SketchUp (demande de l'utilisateur) |
+| 15:10 | — | Tests : 2021 105/105, 2017 102/102 (3 tests sautés : dossiers de balises et `active_path=` absents de 2017) ; fenêtre d'export en 2017 : données chargées, 4 boutons sur une ligne, visibles ; aucun `.dmp` |
+| 15:15 | `docs/INSTALL.en.md`, `docs/INSTALL.fr.md`, `README.md`, `README.fr.md`, `FSD.md`, `PRD.md`, `CHANGELOG.md` | Tableau de compatibilité (2017 et 2021 testés, autres versions jugées), NF-01, décision, CHANGELOG Unreleased |
+
+### Livraison v1.4.0
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 15:15 | — | Test manuel confirmé par l'utilisateur en 2021 et 2017 (« test ok ») |
+| 15:16 | `stl_export_plus/version.rb` | Version 1.4.0 |
+| 15:16 | `CHANGELOG.md`, `PRD.md` | Section 1.4.0 ; historique (NF-01 : SketchUp 2017 et plus récent) |
+| 15:17 | `build/stl_export_plus.rbz` | Paquet reconstruit (12 fichiers, ZIP vérifié) ; déployé dans SketchUp 2021 et 2017, identique au dépôt. Tests sur ce code : 2021 105/105, 2017 102/102 (seul `version.rb` a changé depuis, syntaxe vérifiée) |
+| 15:18 | `~/.claude/skills/sketchup-plugin/SKILL.md` (hors dépôt, sauvegardé avant) | Section « Compatibilité SketchUp 2017+ » : Ruby par version, tournures interdites pour Ruby 2.2, fenêtre « Load Errors », modèle et méthode singleton en 2017, méthode sûre (tag + branche + comparaison), signal sonore |
+| 15:18 | `docs/claude-skills/sketchup-plugin/SKILL.md` | Copie du skill, chemins personnels remplacés |
+| 15:19 | — | Branche `compat-2017` fusionnée dans `main` ; tag `v1.4.0` |

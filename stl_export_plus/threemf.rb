@@ -9,7 +9,8 @@ module StlExportPlus
     NS_CORE = 'http://schemas.microsoft.com/3dmanufacturing/core/2015/02'.freeze
     NS_MATERIAL = 'http://schemas.microsoft.com/3dmanufacturing/material/2015/02'.freeze
 
-    CONTENT_TYPES = <<~XML.freeze
+    # <<- and gsub instead of <<~ (Ruby 2.3): SketchUp 2017 runs Ruby 2.2.
+    CONTENT_TYPES = <<-XML.gsub(/^ {6}/, '').freeze
       <?xml version="1.0" encoding="UTF-8"?>
       <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
        <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
@@ -17,7 +18,7 @@ module StlExportPlus
       </Types>
     XML
 
-    RELS = <<~XML.freeze
+    RELS = <<-XML.gsub(/^ {6}/, '').freeze
       <?xml version="1.0" encoding="UTF-8"?>
       <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
        <Relationship Target="/3D/3dmodel.model" Id="rel0" Type="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/>
@@ -77,7 +78,8 @@ module StlExportPlus
       if colors && !index.empty?
         count = Hash.new(0)
         colors.each { |c| count[c] += 1 if c }
-        default = count.max_by { |_c, n| n }&.first
+        top = count.max_by { |_c, n| n }
+        default = top ? top.first : nil # no &. (Ruby 2.3): SketchUp 2017 runs Ruby 2.2
       end
       verts = {}
       vlist = String.new

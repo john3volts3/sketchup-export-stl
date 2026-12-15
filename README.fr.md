@@ -12,7 +12,7 @@ faite seulement dans le fichier.
 ## Installation
 
 Extensions > Gestionnaire d'extensions > Installer l'extension, choisir
-`build/stl_export_plus.rbz`. Testé avec SketchUp 2021 (Windows). Détails :
+`build/stl_export_plus.rbz`. SketchUp 2017 ou plus récent, Windows (testé avec 2017 et 2021 ; macOS non pris en charge). Détails :
 [docs/INSTALL.fr.md](docs/INSTALL.fr.md).
 
 Manuel complet : [docs/MANUEL.fr.md](docs/MANUEL.fr.md) · Changements : [CHANGELOG.md](CHANGELOG.md)

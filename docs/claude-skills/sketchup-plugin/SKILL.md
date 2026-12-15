@@ -228,6 +228,17 @@ Rename-Item 'build/nom_plugin.zip' 'nom_plugin.rbz' -Force
 - Programmes installes : cles `Uninstall` (HKLM, HKLM\WOW6432Node, HKCU) via `require 'win32/registry'` ; `DisplayIcon` peut contenir le chemin deux fois (`C:\OrcaSlicer\C:\OrcaSlicer\orca-slicer.exe`) : garder le dernier `X:\`.
 - Bambu Studio 2.9 avec « instance unique » : un 3MF s'ouvre comme nouveau projet (propose d'enregistrer l'ancien), un STL s'ajoute au plateau. Sans instance unique : une nouvelle fenetre a chaque fois.
 
+### Compatibilite SketchUp 2017+ (STL Export PLUS 1.4.0, 2026-12-15)
+- Versions installees chez l'utilisateur : **2021 Pro** (usage reel, ne jamais la casser) et **2017 Make** (dossier donne par la cle `HKLM\SOFTWARE\SketchUp\SketchUp 2017\InstallLocation`, tests seulement) ; 2023 sans licence (inutilisable). `run_sketchup.ps1 -Version 2017` fonctionne (reglages 2017 dans le registre, pas de `PrivatePreferences.json`).
+- Ruby par version : 2017/2018 = 2.2.4, 2019/2020 = 2.5, 2021-2023 = 2.7, 2024+ = 3.2. Chrome des HtmlDialog : 52 en 2017, 64 en 2021.
+- **Interdit pour rester compatible 2017 (Ruby 2.2)** : `<<~` (→ `<<-TXT.gsub(/^ {n}/, '')`), `&.`, `Array#sum` (→ `inject(0)`), `String#unpack1` (→ `unpack(...).first`), `String.new(encoding:)` (→ `String.new.force_encoding`), `rescue` directement dans un bloc `do...end` (→ `begin/rescue/end`), `Hash#slice`, `Array#tally`, `transform_values`, `match?`. Une seule erreur de syntaxe = plugin non charge (fenetre « Load Errors »).
+- La fenetre « Load Errors » est modale et **bloque `-RubyStartup`** : la lire puis la fermer par Win32 (`FindWindow(null, 'Load Errors')`, `WM_GETTEXT` sur l'Edit, `WM_CLOSE`), sans capture d'ecran. En PowerShell, passer `[NullString]::Value` (pas `$null`, converti en chaine vide) pour la classe.
+- Diagnostic rapide : script `-RubyStartup` qui compile chaque fichier (`RubyVM::InstructionSequence.compile`) et teste `respond_to?` des methodes et API utilisees.
+- SketchUp 2017 : `model.define_singleton_method(...)` casse le modele (« wrong argument type (expected Sketchup::Model) ») → dans les tests, enregistrer vraiment le modele (`model.save`) au lieu de simuler `model.path`. `model.path` peut contenir des `\` : comparer les chemins apres `File.expand_path`.
+- Absents de 2017 : dossiers de balises (2021), `model.active_path=` (2020) → tests gardes par `respond_to?`.
+- Methode sure : tag git « point de retour » + branche dediee ; remplacements strictement equivalents verifies en comparant les sorties ancien/nouveau (empreinte SHA-256) ; tests 2021 **avant** 2017.
+- **Signal sonore avant chaque lancement de SketchUp par un test** (l'utilisateur ne regarde pas toujours l'ecran) : deja dans `run_sketchup.ps1` de STL Export PLUS.
+
 ### Ruby / tests automatiques
 - Ruby 2.7 : `File.dirname(chemin, niveau)` n'existe pas (Ruby 3.1) → imbriquer `File.dirname`.
 - **Ne jamais appeler `Sketchup.quit` depuis un rappel d'HtmlDialog** (`add_action_callback`) : plantage de SketchUp (BugSplat, `msvcrt-ruby270`). Fermer le dialogue, puis quitter depuis `UI.start_timer`.

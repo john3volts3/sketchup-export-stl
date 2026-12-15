@@ -71,7 +71,7 @@ retournées.
 
 | ID | Exigence |
 |----|----------|
-| NF-01 | SketchUp 2021 (Ruby 2.7, Chrome 64) ; 2017 à 2027 plus tard |
+| NF-01 | SketchUp 2017 et plus récent, Windows : testé en 2017 (Ruby 2.2, Chrome 52) et 2021 (Ruby 2.7, Chrome 64) ; autres versions jugées très probables / probables (tableau dans INSTALL) ; la version 2021 ne doit jamais être cassée pour 2017 |
 | NF-02 | Libellés à l'écran en anglais |
 | NF-03 | Le modèle n'est jamais modifié par l'export |
 | NF-04 | Fichier écrit entier ou pas du tout (un fichier existant n'est remplacé que par un fichier complet) |
@@ -110,6 +110,9 @@ retournées.
   une seule par export ; test manuel.
 - EF-21 : trois états testés automatiquement, suivi de la sélection vérifié
   dans la fenêtre ; test manuel.
+- NF-01 : tests automatiques dans SketchUp 2017 (102, sans les 3 qui
+  demandent une fonction absente de 2017) et 2021 (105) ; fenêtre d'export
+  mesurée dans les deux versions.
 - EF-23 : tests automatiques (aucune fenêtre d'enregistrement, fichier à
   côté du .skp, trancheur lancé avec ce fichier, fichier remplacé au second
   envoi, modèle non enregistré → fenêtre d'enregistrement) ; boutons sur une
@@ -146,8 +149,13 @@ retournées.
 - 2026-12-15 : macOS non pris en charge (la recherche et l'ouverture des
   trancheurs dépendent de Windows ; pas de Mac pour tester) ; publication
   envisagée sur SketchUcation pour Windows.
-- Ouvert : SketchUp 2017 à 2027 (non testés) — à tester avant la
-  publication sur SketchUcation (demande de l'utilisateur du 2026-12-15).
+- 2026-12-15 : compatibilité SketchUp 2017 (seule autre version disponible ;
+  2017 n'est pas prioritaire, ne pas casser 2021) : point de retour
+  `v1.3.0-ok-2021`, travail sur la branche `compat-2017`, remplacements
+  strictement équivalents (sortie 3MF et réglages comparés octet par octet),
+  tests 2021 avant 2017. Autres versions : probabilité indiquée dans INSTALL.
+- Ouvert : SketchUp 2018–2020 et 2022 et plus (non testés, jugés très
+  probables / probables).
 
 ## 10. Historique des livraisons
 
@@ -156,3 +164,4 @@ retournées.
 | 2026-12-14 | v1.0.0 | EF-01 à EF-16, NF-01 à NF-05 (première version, SketchUp 2021) |
 | 2026-12-14 | v1.2.0 | EF-17 à EF-21, NF-06, NF-07 ; EF-01, EF-11 modifiées ; EF-13, EF-14 remplacées (la v1.1.0, 3MF seul, n'a pas été livrée séparément) |
 | 2026-12-15 | v1.3.0 | EF-22 (icône bed slinger), EF-23 (Open in slicer sans fenêtre d'enregistrement, fichier `_auto-`) ; EF-16 remplacée |
+| 2026-12-15 | v1.4.0 | NF-01 modifiée : SketchUp 2017 et plus récent (testé 2017 et 2021 ; point de retour `v1.3.0-ok-2021`) |

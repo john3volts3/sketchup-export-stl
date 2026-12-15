@@ -4,8 +4,23 @@
 
 ## Requirements
 
-- SketchUp 2021 for Windows (tested). Other versions are not tested yet.
+- SketchUp 2017 or later, for **Windows**.
 - macOS is not supported.
+
+### Compatibility
+
+| SketchUp | Ruby | Status |
+|----------|------|--------|
+| 2017 | 2.2 | **Tested** (automatic tests and export window) |
+| 2018 | 2.2 | Very likely: same Ruby and same kind of window as 2017 |
+| 2019, 2020 | 2.5 | Very likely: between the two tested versions |
+| 2021 | 2.7 | **Tested** (automatic tests and daily use) |
+| 2022, 2023 | 2.7 | Very likely: same Ruby as 2021 |
+| 2024 and later | 3.2 | Likely: the code uses nothing removed in Ruby 3; not tested |
+| 2016 and older | — | Not supported (no `UI::HtmlDialog` window) |
+
+Tag folders (hidden folders skip their objects) exist from SketchUp 2021 on;
+older versions simply have none.
 
 ## Install
 
