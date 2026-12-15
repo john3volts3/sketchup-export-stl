@@ -6,6 +6,7 @@
 
 - SketchUp 2021 pour Windows (testé). Les autres versions ne sont pas encore
   testées.
+- macOS n'est pas pris en charge.
 
 ## Installation
 

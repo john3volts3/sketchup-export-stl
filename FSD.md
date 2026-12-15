@@ -12,7 +12,7 @@
 | `stl_export_plus/slicers.rb` | Trancheurs installés, ouverture du fichier exporté |
 | `stl_export_plus/settings.rb` | Réglages (`Sketchup.read_default/write_default`, section `StlExportPlus`) et conversion d'unités |
 | `stl_export_plus/dialog.rb`, `html/settings.html` | Fenêtre d'export : réglages et boutons (`UI::HtmlDialog`, `preferences_key` `StlExportPlusExport`) |
-| `stl_export_plus/icons/` | Icône « STL+ » 16 et 24 px (générée par `tools/make_icons.ps1`) |
+| `stl_export_plus/icons/` | Icône imprimante « bed slinger » vue de face, 16 et 24 px dessinées au pixel (générées par `tools/make_icons.ps1`) |
 | `tools/run_sketchup.ps1`, `tools/run_tests.rb` | Tests automatiques dans SketchUp |
 | `tools/make_3mf_samples.rb` | Fichiers 3MF d'essai pour les trancheurs (Ruby du PC) |
 | `tools/dialog_capture.rb`, `tools/capture_window.ps1` | Capture de la fenêtre d'export |
@@ -22,10 +22,11 @@
 
 1. La fenêtre s'ouvre toujours ; sélection vide → ligne rouge, boutons d'export grisés.
 2. Fenêtre d'export (`Dialog`, `UI::HtmlDialog` « STL Export PLUS - Export ») :
-   réglages + boutons **Cancel**, **Export only**, **Export then open in
-   <trancheur>** (grisé si aucun programme ; Entrée = ce bouton, sinon
-   Export only ; Échap = Cancel). Un bouton d'export enregistre les réglages,
-   ferme la fenêtre et lance `StlExportPlus.run_export(ouvrir)` par
+   réglages + boutons **Cancel**, **Save...** (mode `save`), **Save and
+   open** (`save_open`) et **Open in slicer** (`open`, bouton principal) ;
+   les deux derniers sont grisés si aucun programme n'est choisi ; Entrée =
+   Open in, sinon Save... ; Échap = Cancel. Un bouton d'export enregistre les
+   réglages, ferme la fenêtre et lance `StlExportPlus.run_export(mode)` par
    `UI.start_timer(0)` (la fenêtre d'enregistrement n'est pas ouverte depuis
    le rappel du dialogue). Le minuteur s'arrête lui-même en premier
    (`UI.stop_timer`) : sinon, défaut de SketchUp, un minuteur dont le bloc
@@ -47,7 +48,15 @@
    réouverture de la fenêtre. Après l'export, plus de fenêtre d'avertissement.
 3. `run_export` : sélection vide → message ; `Exporter.collect(selection)` → parties + avertissements. Aucune face
    visible → message, fin (avant de demander le fichier).
-4. `UI.savepanel('Export STL' | 'Export 3MF', dossier du .skp, nom proposé)`.
+4. Mode `open` et modèle enregistré : pas de fenêtre d'enregistrement,
+   fichier `StlExportPlus.auto_path` = dossier du `.skp` + `_auto-` (`AUTO_PREFIX`,
+   fichier repérable, en tête par ordre alphabétique) + nom proposé
+   (`default_file`, voir ci-dessous), **remplacé sans question** à chaque
+   envoi (ainsi *Reload from disk* dans le trancheur relit la nouvelle
+   version). Modèle jamais enregistré (pas de dossier) : la fenêtre
+   d'enregistrement s'ouvre comme pour `save`.
+   Modes `save` et `save_open` :
+   `UI.savepanel('Export STL' | 'Export 3MF', dossier du .skp, nom proposé)`.
    Extension `.stl` ou `.3mf` selon le format. Nom proposé :
    `<nom du skp>.<ext>`, ou `<nom du skp>_<nom de l'objet>.<ext>` si un seul
    objet nommé est exporté ; `untitled.<ext>` si le modèle n'est pas
@@ -56,7 +65,7 @@
    remplacer un fichier existant (Windows n'a pas vu ce nom).
 5. `Exporter.write` : écriture dans `<fichier>.tmp` puis renommage ; en cas
    d'erreur le `.tmp` est effacé et un message donne la cause.
-6. « Export then open » : `Slicers.open` = `Process.spawn(exe, fichier)`
+6. Modes `save_open` et `open` : `Slicers.open` = `Process.spawn(exe, fichier)`
    détaché, sans question ; aucun trancheur ou échec → message qui renvoie à
    la liste Slicer.
 

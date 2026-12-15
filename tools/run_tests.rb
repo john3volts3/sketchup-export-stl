@@ -428,19 +428,68 @@ UI.start_timer(4, false) {
     begin
       UI.define_singleton_method(:savepanel) do |*_args|
         calls += 1
-        mod.run_export(false) # re-entry (like a timer firing again): must be ignored
-        nil                   # Cancel in the save dialog
+        mod.run_export('save') # re-entry (like a timer firing again): must be ignored
+        nil                    # Cancel in the save dialog
       end
       model.selection.clear
       model.selection.add(a)
-      mod.run_export(false)
+      mod.run_export('save')
       check.call('export guard: one save dialog per export', calls == 1, calls)
-      mod.run_export(false)
+      mod.run_export('save')
       check.call('export guard released after the export', calls == 2, calls)
+      # Model never saved: "Open in" asks where (save dialog).
+      mod.run_export('open')
+      check.call('open, model not saved: save dialog shown', calls == 3, calls)
     ensure
       UI.define_singleton_method(:savepanel, original_savepanel)
       model.selection.clear
     end
+
+    # --- "Open in <slicer>": next to the .skp, no save dialog ---------------
+    named = Struct.new(:path).new(File.join(dir, 'Mon modèle.skp'))
+    one = ex.collect([a])
+    check.call('default name: skp + object', mod.default_file(named, one, '.stl') == "Mon modèle_#{a.name}.stl",
+               mod.default_file(named, one, '.stl'))
+    check.call('default name: unsaved model', mod.default_file(Struct.new(:path).new(''), one, '.3mf').start_with?('untitled'))
+    check.call('auto path: next to the .skp, prefix _auto-', mod.auto_path(named, one, '.stl') == File.join(dir, "_auto-Mon modèle_#{a.name}.stl"),
+               mod.auto_path(named, one, '.stl'))
+    check.call('auto path: nil when the model is not saved', mod.auto_path(Struct.new(:path).new(''), one, '.stl').nil?)
+    check.call('modes of the export window', mod::MODES == %w[save save_open open])
+    skp = File.join(dir, 'Open test.skp')
+    expected = File.join(dir, "_auto-Open test_#{a.name}.stl")
+    File.delete(expected) if File.exist?(expected)
+    opened = []
+    panels = 0
+    orig3 = mod::Settings.load
+    original_savepanel = UI.method(:savepanel)
+    original_open = sl.method(:open)
+    begin
+      mod::Settings.save('format' => 'binary', 'open_in' => 'other', 'open_other' => 'C:/Fake/slicer.exe')
+      UI.define_singleton_method(:savepanel) { |*_args| panels += 1; nil }
+      sl.define_singleton_method(:open) { |exe, path| opened << [exe, path]; 0 }
+      model.define_singleton_method(:path) { skp }
+      model.selection.clear
+      model.selection.add(a)
+      mod.run_export('open')
+      size1 = File.exist?(expected) ? File.size(expected) : 0
+      check.call('open: no save dialog', panels.zero?, panels)
+      check.call('open: file written next to the .skp', size1 > 84, expected)
+      check.call('open: slicer started with that file', opened == [['C:/Fake/slicer.exe', expected]], opened.inspect)
+      File.binwrite(expected, 'old')
+      mod.run_export('open')
+      check.call('open again: file replaced without question', panels.zero? && File.size(expected) == size1 && opened.size == 2)
+      check.call('open: no temporary file left', !File.exist?("#{expected}.tmp"))
+      mod.run_export('save')
+      check.call('save: save dialog, slicer not started', panels == 1 && opened.size == 2)
+    ensure
+      model.singleton_class.send(:remove_method, :path) if model.singleton_methods.include?(:path)
+      sl.define_singleton_method(:open, original_open)
+      UI.define_singleton_method(:savepanel, original_savepanel)
+      mod::Settings.save(orig3)
+      model.selection.clear
+    end
+    check.call('model path restored', model.path.empty?)
+    check.call('settings restored (open test)', mod::Settings.load == orig3)
 
     # --- Menu ---------------------------------------------------------------
     check.call('commands defined', mod.respond_to?(:export) && mod::Dialog.respond_to?(:show))

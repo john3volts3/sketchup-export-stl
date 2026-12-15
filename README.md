@@ -26,10 +26,14 @@ Full manual: [docs/MANUAL.en.md](docs/MANUAL.en.md) · Changes: [CHANGELOG.md](C
    - orange: *3 objects selected, 1 not solid.* (you can export anyway).
 
    The line follows the selection while the window is open.
-3. Click **Export only**, or **Export then open in Bambu Studio** (the name of
-   the slicer chosen in the window). Cancel (or Esc) closes the window.
-4. The Windows save dialog opens next to the `.skp`, with a name that starts
-   with the name of the `.skp`. Windows asks before replacing a file.
+3. Click **Open in slicer** (the slicer chosen in the window): no save
+   dialog, the file is written next to the `.skp` as
+   `_auto-<usual name>.stl` (replaced at each send, listed first) and opened in the slicer. Or click
+   **Save...** / **Save and open** to choose where the file goes. Cancel (or
+   Esc) closes the window.
+4. With *Save...* / *Save and open*, the Windows save dialog opens next to
+   the `.skp`, with a name that starts with the name of the `.skp`. Windows
+   asks before replacing a file.
 
 A shortcut key can be given to the command *Export STL* in Window >
 Preferences > Shortcuts.
@@ -56,8 +60,8 @@ The values and the size of the window are kept between sessions.
   With Bambu Studio, a 3MF opens as a new project (Bambu Studio offers to save
   the current one) and an STL is added to the current plate. Turn on *single
   instance* in the preferences of Bambu Studio to reuse its open window. To
-  update a part already on the plate, export to the same file and use
-  *Reload from disk* in the slicer.
+  update a part already on the plate, send it again with *Open in slicer* (same
+  file) and use *Reload from disk* in the slicer.
 
 ## What is exported
 

@@ -7,70 +7,73 @@ Add-Type -AssemblyName System.Drawing
 $icons = Join-Path (Split-Path -Parent $PSScriptRoot) 'stl_export_plus\icons'
 New-Item -ItemType Directory -Force $icons | Out-Null
 
-$blue = [System.Drawing.Color]::FromArgb(255, 31, 95, 174)
-$orange = [System.Drawing.Color]::FromArgb(255, 245, 130, 32)
-
-function New-RoundRect([float]$x, [float]$y, [float]$w, [float]$h, [float]$r) {
-    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $d = 2 * $r
-    $p.AddArc($x, $y, $d, $d, 180, 90)
-    $p.AddArc($x + $w - $d, $y, $d, $d, 270, 90)
-    $p.AddArc($x + $w - $d, $y + $h - $d, $d, $d, 0, 90)
-    $p.AddArc($x, $y + $h - $d, $d, $d, 90, 90)
-    $p.CloseFigure()
-    $p
+# Palette: K frame and print head, G rails, O printed part, B bed.
+$palette = @{
+    'K' = [System.Drawing.Color]::FromArgb(255, 38, 50, 56)
+    'G' = [System.Drawing.Color]::FromArgb(255, 144, 164, 174)
+    'O' = [System.Drawing.Color]::FromArgb(255, 245, 130, 32)
+    'B' = [System.Drawing.Color]::FromArgb(255, 31, 95, 174)
 }
 
-# Export icon: blue tile, white "STL", orange "+" below.
+# Bed slinger printer seen from the front (i3 / Ender 3 style), drawn pixel
+# by pixel so it stays sharp: frame, X gantry with the head, orange part being
+# printed, blue bed wider than the frame. '.' = transparent.
+$grids = @{
+    24 = @(
+        '........................',
+        '..KKKKKKKKKKKKKKKKKKKK..',
+        '..KK................KK..',
+        '..KK................KK..',
+        '..KK................KK..',
+        '..KK.....KKKKKK.....KK..',
+        '..KK.....KKKKKK.....KK..',
+        '..KKGGGGGKKKKKKGGGGGKK..',
+        '..KKGGGGGKKKKKKGGGGGKK..',
+        '..KK.....KKKKKK.....KK..',
+        '..KK......KKKK......KK..',
+        '..KK.......KK.......KK..',
+        '..KK.......KK.......KK..',
+        '..KK.....OOOOOO.....KK..',
+        '..KK.....OOOOOO.....KK..',
+        '..KK.....OOOOOO.....KK..',
+        '..KK.....OOOOOO.....KK..',
+        'BBBBBBBBBBBBBBBBBBBBBBBB',
+        'BBBBBBBBBBBBBBBBBBBBBBBB',
+        '..KK......GGGG......KK..',
+        '..KK......GGGG......KK..',
+        '.KKKKKKKKKKKKKKKKKKKKKK.',
+        '.KKKKKKKKKKKKKKKKKKKKKK.',
+        '.KK..................KK.'
+    )
+    16 = @(
+        '................',
+        '.KKKKKKKKKKKKKK.',
+        '.K............K.',
+        '.K....KKKK....K.',
+        '.KGGGGKKKKGGGGK.',
+        '.KGGGGKKKKGGGGK.',
+        '.K....KKKK....K.',
+        '.K.....KK.....K.',
+        '.K....OOOO....K.',
+        '.K....OOOO....K.',
+        '.K....OOOO....K.',
+        'BBBBBBBBBBBBBBBB',
+        'BBBBBBBBBBBBBBBB',
+        '.K....GGGG....K.',
+        'KKKKKKKKKKKKKKKK',
+        'KK............KK'
+    )
+}
+
 function Draw-Export([int]$size) {
+    $grid = $grids[$size]
     $bmp = New-Object System.Drawing.Bitmap $size, $size
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.SmoothingMode = 'AntiAlias'
-    $g.TextRenderingHint = 'AntiAliasGridFit'
-    $g.Clear([System.Drawing.Color]::Transparent)
-    $s = $size / 24.0
-    $g.FillPath((New-Object System.Drawing.SolidBrush $blue), (New-RoundRect 0 0 ($size - 1) ($size - 1) (3 * $s)))
-
-    if ($size -eq 16) {
-        # 16 px: pixel letters (a font is blurred at this size).
-        $glyphs = @(
-            @('####', '##..', '####', '..##', '####'),
-            @('####', '.##.', '.##.', '.##.', '.##.'),
-            @('##..', '##..', '##..', '##..', '####')
-        )
-        for ($k = 0; $k -lt 3; $k++) {
-            for ($row = 0; $row -lt 5; $row++) {
-                for ($col = 0; $col -lt 4; $col++) {
-                    if ($glyphs[$k][$row][$col] -eq '#') { $bmp.SetPixel(1 + 5 * $k + $col, 2 + $row, [System.Drawing.Color]::White) }
-                }
-            }
+    for ($y = 0; $y -lt $size; $y++) {
+        for ($x = 0; $x -lt $size; $x++) {
+            $c = [string]$grid[$y][$x]
+            if ($palette.ContainsKey($c)) { $bmp.SetPixel($x, $y, $palette[$c]) }
         }
-        for ($i = 0; $i -lt 6; $i++) {
-            foreach ($j in 0, 1) {
-                $bmp.SetPixel(5 + $i, 10 + $j, $orange)
-                $bmp.SetPixel(7 + $j, 8 + $i, $orange)
-            }
-        }
-        $g.Dispose()
-        $bmp.Save((Join-Path $icons "export_$size.png"), [System.Drawing.Imaging.ImageFormat]::Png)
-        $bmp.Dispose()
-        return
     }
-
-    $font = New-Object System.Drawing.Font('Arial', [float](9.2 * $s), [System.Drawing.FontStyle]::Bold, [System.Drawing.GraphicsUnit]::Pixel)
-    $fmt = New-Object System.Drawing.StringFormat
-    $fmt.Alignment = 'Center'
-    $fmt.LineAlignment = 'Center'
-    $rect = New-Object System.Drawing.RectangleF(([float](-1 * $s)), ([float](0.5 * $s)), ([float]($size + 2 * $s)), ([float](11 * $s)))
-    $g.DrawString('STL', $font, [System.Drawing.Brushes]::White, $rect, $fmt)
-
-    $pen = New-Object System.Drawing.Pen($orange, [float](3 * $s))
-    $cx = $size / 2.0
-    $cy = 17.3 * $s
-    $arm = 4.6 * $s
-    $g.DrawLine($pen, [float]($cx - $arm), [float]$cy, [float]($cx + $arm), [float]$cy)
-    $g.DrawLine($pen, [float]$cx, [float]($cy - $arm), [float]$cx, [float]($cy + $arm))
-    $g.Dispose()
     $bmp.Save((Join-Path $icons "export_$size.png"), [System.Drawing.Imaging.ImageFormat]::Png)
     $bmp.Dispose()
 }

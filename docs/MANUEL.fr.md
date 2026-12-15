@@ -21,10 +21,19 @@
    contient) ; les faces isolées sélectionnées comptent pour un objet.
 4. Choisir un bouton :
    - **Cancel** (ou Échap) : rien n'est exporté.
-   - **Export only** : le fichier est écrit.
-   - **Export then open in Bambu Studio** (le trancheur choisi dans la
-     fenêtre ; Entrée) : le fichier est écrit puis ouvert dans le trancheur.
-5. La fenêtre d'enregistrement de Windows s'ouvre :
+   - **Save...** : le fichier est écrit à l'endroit choisi.
+   - **Save and open** : le fichier est écrit à l'endroit choisi, puis
+     ouvert dans le trancheur choisi dans la fenêtre.
+   - **Open in slicer** (le trancheur choisi dans la fenêtre ;
+     Entrée) : pas de fenêtre d'enregistrement. Le fichier est écrit à côté
+     du `.skp`, sous le nom `_auto-` + le nom ci-dessous (ex. :
+     `_auto-Support_Pied.stl` : facile à repérer, en tête de liste par
+     ordre alphabétique), en **remplaçant** sans question celui
+     de l'envoi précédent, puis ouvert dans le trancheur. Si le modèle n'a
+     jamais été enregistré (pas encore de dossier), la fenêtre
+     d'enregistrement s'ouvre.
+5. Avec *Save...* et *Save and open*, la fenêtre d'enregistrement de
+   Windows s'ouvre :
    - dossier : celui du `.skp` (n'importe lequel si le modèle n'a jamais été
      enregistré) ;
    - nom : `<nom du skp>.stl` (ou `.3mf`), ou `<nom du skp>_<nom de l'objet>.stl`
@@ -83,8 +92,8 @@ groupe ou un composant est toujours déplacé entier, avec tout son contenu.
 
 **Open in** liste les trancheurs trouvés sur le PC (Bambu Studio,
 PrusaSlicer, OrcaSlicer, Snapmaker Orca) et *Other program...* pour choisir
-n'importe quel programme (Browse...). Le bouton *Export then open in ...*
-l'utilise.
+n'importe quel programme (Browse...). Les boutons *Save and open* et
+*Open in slicer* l'utilisent.
 
 Avec Bambu Studio (testé en version 2.9) :
 - un **3MF** s'ouvre comme **nouveau projet** : Bambu Studio propose
@@ -92,8 +101,8 @@ Avec Bambu Studio (testé en version 2.9) :
 - un **STL** est **ajouté au plateau** en cours, sans question ;
 - activer l'**instance unique** dans les préférences de Bambu Studio : le
   fichier va alors dans la fenêtre ouverte au lieu d'en ouvrir une nouvelle ;
-- pour mettre à jour une pièce déjà placée, exporter vers le même fichier,
-  puis clic droit sur la pièce > **Reload from disk** : elle garde sa
+- pour mettre à jour une pièce déjà placée, exporter vers le même fichier
+  (*Open in slicer* écrit toujours le même fichier), puis clic droit sur la pièce > **Reload from disk** : elle garde sa
   position et ses réglages.
 
 ## Ce qui est exporté

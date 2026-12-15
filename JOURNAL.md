@@ -128,3 +128,47 @@ Les problèmes (objets non solides) sont montrés avant de décider d'exporter, 
 | 14:02 | `~/.claude/skills/sketchup-plugin/SKILL.md` (hors dépôt, sauvegardé avant) | Nouveaux pièges : minuteur + fenêtre modale en boucle, observateur de sélection incomplet, captures d'écran, mesure de la mise en page, lancement d'un programme externe, Bambu Studio |
 | 14:03 | `docs/claude-skills/sketchup-plugin/SKILL.md` | Copie du skill, chemins personnels remplacés |
 | 14:03 | `build/stl_export_plus.rbz` | Paquet reconstruit (12 fichiers) ; fichiers déployés identiques au dépôt |
+
+## Session du 2026-12-15
+
+### Nouvelle icône « bed slinger »
+
+Demande : remplacer l'icône « STL+ » par une imprimante bed slinger bien lisible. Deux propositions dessinées (A vue de face, B vue de profil avec flèches) ; A retenue par l'utilisateur.
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 10:56 | `tools/make_icons.ps1` | Dessin « STL+ » remplacé par des grilles de pixels 24 et 16 px : cadre en portique, axe X et tête, pièce orange, plateau bleu plus large que le cadre, base |
+| 10:56 | `stl_export_plus/icons/export_16.png`, `export_24.png` | Régénérées (mêmes noms, `main.rb` inchangé) |
+| 10:57 | — | Icônes copiées dans le dossier Plugins de SketchUp 2021 (identiques au dépôt) ; redémarrage de SketchUp nécessaire |
+| 10:58 | `PRD.md`, `FSD.md`, `CHANGELOG.md` | EF-22 (validée) ; description de l'icône ; section Unreleased |
+
+### « Open in <trancheur> » sans fenêtre d'enregistrement
+
+Demande : pouvoir envoyer directement au trancheur sans passer par la sauvegarde. Un trancheur ne reçoit qu'un chemin de fichier : le fichier est donc écrit automatiquement. Choix de l'utilisateur : à côté du `.skp`, nom fixe (le nom proposé habituel) remplacé à chaque envoi (plutôt qu'un nom avec l'heure, pour que *Reload from disk* suive) ; modèle jamais enregistré → fenêtre d'enregistrement ; 3 boutons d'action ; rien pour `result.json`.
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 11:40 | `stl_export_plus/main.rb` | `run_export(mode)` (`save` / `save_open` / `open`, `MODES`, valeur inconnue = `save`) ; nom proposé sorti de `ask_path` dans `default_file` ; `auto_path` (dossier du `.skp`, nil si modèle non enregistré) |
+| 11:41 | `stl_export_plus/dialog.rb` | Le rappel `export` transmet le mode au lieu de vrai/faux |
+| 11:43 | `stl_export_plus/html/settings.html` | Boutons Cancel / Save... / Save and open / Open in <trancheur> (principal, Entrée) ; ligne d'aide « Open in » et info-bulles |
+| 11:45 | `tools/run_tests.rb` | Tests : nom et chemin automatiques, `open` sans fenêtre d'enregistrement, trancheur lancé avec le fichier, fichier remplacé, modèle non enregistré → fenêtre d'enregistrement, `save` sans trancheur |
+| 11:55 | — | Tests : 105/105 PASS ; aucun nouveau `.dmp` |
+| 12:05 | `stl_export_plus/html/settings.html` | Mesure dans la fenêtre (484 × 608) : 4 boutons sur deux lignes et bouton principal caché → « Save and open » sans nom du trancheur, aide raccourcie à une ligne (détail en info-bulle), boutons un peu moins larges (padding 9, marge 6) ; nouvelle mesure : 4 boutons sur une ligne, bas à 603 sur 608 |
+| 12:10 | `PRD.md`, `FSD.md`, `docs/MANUAL.en.md`, `docs/MANUEL.fr.md`, `README.md`, `README.fr.md`, `CHANGELOG.md` | EF-23 (validée), décision ; FSD modes et `auto_path` ; manuels et README (nouveaux boutons, Reload from disk) ; CHANGELOG Unreleased |
+| 12:25 | `stl_export_plus/html/settings.html` | Bouton principal toujours « Open in slicer » (sans le nom du trancheur, déjà choisi au-dessus ; évite un nom trop long) ; aide « Open in slicer: ... » ; mesure : 4 boutons sur une ligne, aide sur une ligne |
+| 12:26 | `README.md`, `README.fr.md`, `docs/MANUAL.en.md`, `docs/MANUEL.fr.md`, `CHANGELOG.md`, `FSD.md`, `PRD.md` | Libellé « Open in slicer » |
+| 12:40 | `stl_export_plus/main.rb` | Fichier de « Open in slicer » préfixé `_auto-` (`AUTO_PREFIX`) : repérable, en tête de liste par nom (demande de l'utilisateur) ; nom de *Save...* inchangé |
+| 12:40 | `stl_export_plus/html/settings.html`, `tools/run_tests.rb` | Aide et info-bulle (`_auto-`) ; tests avec le préfixe |
+| 12:42 | `README.md`, `README.fr.md`, `docs/MANUAL.en.md`, `docs/MANUEL.fr.md`, `FSD.md`, `PRD.md`, `CHANGELOG.md` | Préfixe `_auto-` documenté |
+| 12:50 | — | Tests : 105/105 PASS (fichier `_auto-…` à côté du .skp) ; aide sur une ligne, 4 boutons sur une ligne ; aucun nouveau `.dmp` ; déployé |
+
+### Livraison v1.3.0
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 13:00 | — | Test manuel confirmé par l'utilisateur (« Test OK, livraison ») ; macOS : non (décision), tester SketchUp 2017+ plus tard |
+| 13:01 | `stl_export_plus/version.rb` | Version 1.3.0 |
+| 13:01 | `PRD.md` | EF-22, EF-23 « livrée en v1.3.0 », EF-16 remplacée ; macOS exclu ; SketchUp 2017+ à tester avant SketchUcation ; historique |
+| 13:01 | `CHANGELOG.md`, `docs/INSTALL.en.md`, `docs/INSTALL.fr.md` | Section 1.3.0 ; « macOS n'est pas pris en charge » |
+| 13:02 | `build/stl_export_plus.rbz` | Paquet reconstruit (12 fichiers, ZIP vérifié) ; fichiers déployés identiques au dépôt. Tests 105/105 PASS sur ce code (seul `version.rb` a changé depuis, syntaxe vérifiée) |
+| 13:02 | — | Skill `sketchup-plugin` inchangé depuis la copie du 2026-12-14 : pas de nouvelle copie |

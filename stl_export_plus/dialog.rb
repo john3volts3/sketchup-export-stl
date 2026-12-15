@@ -1,6 +1,6 @@
 # encoding: UTF-8
 # STL Export PLUS - export window (UI::HtmlDialog): settings and the buttons
-# Cancel / Export only / Export then open in <slicer>. The size and position
+# Cancel / Save... / Save and open in <slicer> / Open in <slicer>. The size and position
 # of the window are kept by SketchUp (preferences_key), the values by Settings.
 # The window shows the check of the selection (open solids...) and follows
 # the selection while it is open.
@@ -33,7 +33,7 @@ module StlExportPlus
         dlg.execute_script("init(#{JSON.generate(init_data)})")
         dlg.execute_script("showCheck(#{JSON.generate(check_data)})")
       end
-      dlg.add_action_callback('export') do |_c, json, open_slicer|
+      dlg.add_action_callback('export') do |_c, json, mode|
         Settings.save(JSON.parse(json))
         dlg.close
         # The save dialog of Windows is not opened from inside this callback.
@@ -43,7 +43,7 @@ module StlExportPlus
         timer = nil
         timer = UI.start_timer(0, false) do
           UI.stop_timer(timer) if timer
-          StlExportPlus.run_export(open_slicer == true)
+          StlExportPlus.run_export(mode.to_s)
         end
       end
       dlg.add_action_callback('cancel') { |_c| dlg.close }

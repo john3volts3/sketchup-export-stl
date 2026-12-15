@@ -21,7 +21,7 @@
  .off{color:#999;}
  #open_in{margin-left:4px;}
  .btns{text-align:right;margin-top:10px;}
- .btns button{padding:5px 12px;margin:4px 0 0 8px;cursor:pointer;white-space:nowrap;}
+ .btns button{padding:5px 9px;margin:4px 0 0 6px;cursor:pointer;white-space:nowrap;}
  .btns button:disabled{cursor:default;}
  .check{border:1px solid #ccc;border-radius:3px;padding:5px 8px;margin:0 0 8px;line-height:16px;font-weight:bold;}
  .check.ok{background:#eaf6ee;border-color:#8cc5a0;color:#1d6b3f;}
@@ -84,12 +84,14 @@
   <button id="browse" style="margin-left:6px;vertical-align:middle">Browse...</button>
  </div>
  <div class="hint" id="open-hint"></div>
+ <div class="hint" id="open-where"></div>
 </fieldset>
 
 <div class="btns">
  <button id="cancel">Cancel</button>
- <button id="export">Export only</button>
- <button id="export_open" class="primary">Export then open in slicer</button>
+ <button id="export">Save...</button>
+ <button id="export_open">Save and open</button>
+ <button id="open" class="primary">Open in slicer</button>
 </div>
 
 <script>
@@ -144,14 +146,18 @@
    }
    for (var i = 0; i < slicers.length; i++) if (slicers[i].id === o) { label = slicers[i].name; $('open_in').title = slicers[i].exe; }
    var hint = '';
-   if (!label) hint = 'Choose the program of the slicer (.exe) for the button "Export then open".';
+   if (!label) hint = 'Choose the program of the slicer (.exe) for the buttons "Open in".';
    else if (o === 'bambu') hint = f === '3mf' ? 'Bambu Studio opens the 3MF as a new project (it offers to save the current one).'
                                               : 'Bambu Studio adds the STL to the current plate.';
    $('open-hint').textContent = hint;
-   $('export_open').textContent = label ? 'Export then open in ' + label : 'Export then open in slicer';
+   $('open-where').textContent = label ? 'Open in slicer: no save dialog; file "_auto-..." next to the .skp, replaced each time.' : '';
+   $('export_open').title = label ? 'Save dialog, then open the file in ' + label + '.' : '';
+   $('open').title = label ? 'No save dialog: the file is written next to the .skp file, named "_auto-" + the usual name, replaced each time ' +
+                             '(asked if the model is not saved yet), then opened in ' + label + '.' : '';
    var blocked = checkState === 'empty';
    $('export_open').disabled = !label || blocked;
-   $('export_open').className = label && !blocked ? 'primary' : '';
+   $('open').disabled = !label || blocked;
+   $('open').className = label && !blocked ? 'primary' : '';
    $('export').disabled = blocked;
  }
  function showCheck(data) {
@@ -188,17 +194,19 @@
  $('browse').addEventListener('click', function () { sketchup.browse($('open_other').value); });
  var inputs = document.getElementsByTagName('input');
  for (var i = 0; i < inputs.length; i++) inputs[i].addEventListener('change', update);
- function doExport(openSlicer) {
+ // mode: 'save' (save dialog), 'save_open' (save dialog then slicer), 'open' (next to the .skp, then slicer).
+ function doExport(mode) {
    sketchup.export(JSON.stringify({unit: $('unit').value, format: radio('format'), ground: radio('ground'),
                                    colors: $('colors').checked ? 'on' : 'off', open_in: $('open_in').value,
-                                   open_other: $('open_other').value}), openSlicer);
+                                   open_other: $('open_other').value}), mode);
  }
- $('export').addEventListener('click', function () { if (!$('export').disabled) doExport(false); });
- $('export_open').addEventListener('click', function () { if (!$('export_open').disabled) doExport(true); });
+ $('export').addEventListener('click', function () { if (!$('export').disabled) doExport('save'); });
+ $('export_open').addEventListener('click', function () { if (!$('export_open').disabled) doExport('save_open'); });
+ $('open').addEventListener('click', function () { if (!$('open').disabled) doExport('open'); });
  $('cancel').addEventListener('click', function () { sketchup.cancel(); });
  document.addEventListener('keydown', function (e) {
    if (e.key === 'Escape') sketchup.cancel();
-   if (e.key === 'Enter' && !$('export').disabled) doExport(!$('export_open').disabled);
+   if (e.key === 'Enter' && !$('export').disabled) doExport($('open').disabled ? 'save' : 'open');
  });
  sketchup.ready();
 </script>

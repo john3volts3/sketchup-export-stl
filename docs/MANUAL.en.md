@@ -20,10 +20,16 @@
    it); loose selected faces count as one object.
 4. Choose a button:
    - **Cancel** (or Esc): nothing is exported.
-   - **Export only**: the file is written.
-   - **Export then open in Bambu Studio** (the slicer chosen in the window;
-     Enter): the file is written, then opened in the slicer.
-5. The Windows save dialog opens:
+   - **Save...**: the file is written where you choose.
+   - **Save and open**: the file is written where you choose, then opened
+     in the slicer chosen in the window.
+   - **Open in slicer** (the slicer chosen in the window; Enter): no
+     save dialog. The file is written next to the `.skp`, named
+     `_auto-` + the name below (e.g. `_auto-Support_Foot.stl`: easy to
+     spot, listed first when sorted by name), **replacing** the file of the previous send without question,
+     then opened in the slicer. If the model was never saved (no folder
+     yet), the save dialog opens.
+5. With *Save...* and *Save and open*, the Windows save dialog opens:
    - folder: the folder of the `.skp` (any folder if the model was never
      saved);
    - name: `<skp name>.stl` (or `.3mf`), or `<skp name>_<object name>.stl`
@@ -79,7 +85,7 @@ component is always moved whole, with everything it contains.
 
 **Open in** lists the slicers found on the PC (Bambu Studio, PrusaSlicer,
 OrcaSlicer, Snapmaker Orca) and *Other program...* to choose any program
-(Browse...). The button *Export then open in ...* uses it.
+(Browse...). The buttons *Save and open* and *Open in slicer* use it.
 
 With Bambu Studio (tested with version 2.9):
 - a **3MF** opens as a **new project**: Bambu Studio offers to save the
@@ -87,8 +93,9 @@ With Bambu Studio (tested with version 2.9):
 - an **STL** is **added to the current plate**, without question;
 - turn on **single instance** in the preferences of Bambu Studio: the file
   then goes to the open window instead of a new one;
-- to update a part already placed, export to the same file, then right-click
-  the part > **Reload from disk**: it keeps its position and settings.
+- to update a part already placed, export to the same file (*Open in slicer*
+  always writes to the same file), then right-click the part > **Reload
+  from disk**: it keeps its position and settings.
 
 ## What is exported
 

@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.3.0 — 2026-12-15
+
+- **Open in slicer without a save dialog** (new main button, Enter): the
+  file is written next to the `.skp` as `_auto-<usual name>` (easy to spot, listed first), replacing the file
+  of the previous send, then opened in the slicer, so *Reload from disk*
+  picks up the changes. A model never saved still gets the save dialog.
+- Buttons renamed: **Cancel** · **Save...** · **Save and open** ·
+  **Open in slicer** (were *Export only* / *Export then open in*).
+- New toolbar icon: a bed slinger 3D printer seen from the front (frame,
+  print head, orange part, blue bed), drawn pixel by pixel in 16 and 24 px.
+
 ## 1.2.0 — 2026-12-14
 
 - **3MF export**: one object per selected group or component, with its name;

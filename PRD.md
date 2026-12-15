@@ -32,7 +32,7 @@ d'une sélection en un seul fichier, choix de l'unité, pose au sol dans le
 fichier, fenêtre d'export unique, état de la sélection, ouverture dans le
 trancheur.
 
-**Exclu** : DXF ; OBJ, STEP, AMF ; projet Bambu Studio complet (filaments,
+**Exclu** : macOS (décision du 2026-12-15 : Windows seulement) ; DXF ; OBJ, STEP, AMF ; projet Bambu Studio complet (filaments,
 réglages : format propriétaire, décision du 2026-12-14) ; un fichier par
 objet ; opérations booléennes (les solides à
 soustraire de Solid Batch / Solid Progress sont du ressort de l'utilisateur :
@@ -58,12 +58,14 @@ retournées.
 | EF-13 | Fenêtre d'erreurs après l'export seulement s'il y a des problèmes | important | livrée en v1.0.0, remplacée en v1.2.0 par EF-21 |
 | EF-14 | Bouton « Export » et bouton « Settings » (barre d'outils + menu Extensions) | indispensable | livrée en v1.0.0, remplacée en v1.2.0 par EF-20 |
 | EF-15 | Réglages et taille de la fenêtre gardés entre les sessions | indispensable | livrée en v1.0.0 |
-| EF-16 | Icône « STL+ » lisible | souhaitable | livrée en v1.0.0 |
+| EF-16 | Icône « STL+ » lisible | souhaitable | livrée en v1.0.0, remplacée en v1.3.0 par EF-22 |
 | EF-17 | Export 3MF : un objet nommé par élément de la sélection, sommets partagés ; unité « millimeter » avec les mêmes nombres que le STL (même taille dans le trancheur) | important | livrée en v1.2.0 |
 | EF-18 | Couleurs 3MF (case Colors) : couleur de la face, sinon héritée du groupe/composant, sinon couleur de face par défaut ; aucune couleur si rien n'est peint | important | livrée en v1.2.0 |
 | EF-19 | Ouverture du fichier dans le trancheur après l'export : trancheurs installés détectés (Bambu Studio, PrusaSlicer, OrcaSlicer, Snapmaker Orca) ou autre programme choisi | important | livrée en v1.2.0 |
 | EF-20 | Un seul bouton : la fenêtre d'export (réglages) s'ouvre au clic, boutons Cancel / Export only / Export then open in <trancheur> ; plus de question après l'export | indispensable | livrée en v1.2.0 |
 | EF-21 | Ligne d'état de la sélection en haut de la fenêtre : rouge (0 objet), verte (N objets, tous solides), orange (N objets, M non solides) ; suit la sélection | important | livrée en v1.2.0 |
+| EF-22 | Icône : imprimante 3D « bed slinger » vue de face (cadre, tête, pièce orange, plateau bleu), lisible en 16 et 24 px ; remplace l'icône « STL+ » (EF-16) | souhaitable | livrée en v1.3.0 |
+| EF-23 | Ouvrir directement dans le trancheur sans fenêtre d'enregistrement : bouton « Open in slicer » (principal) ; fichier à côté du .skp, nom proposé habituel précédé de « _auto- » (repérable, en tête de liste), remplacé à chaque envoi ; modèle jamais enregistré → fenêtre d'enregistrement. Boutons : Cancel / Save... / Save and open / Open in slicer | important | livrée en v1.3.0 |
 
 ## 6. Exigences non fonctionnelles
 
@@ -108,6 +110,10 @@ retournées.
   une seule par export ; test manuel.
 - EF-21 : trois états testés automatiquement, suivi de la sélection vérifié
   dans la fenêtre ; test manuel.
+- EF-23 : tests automatiques (aucune fenêtre d'enregistrement, fichier à
+  côté du .skp, trancheur lancé avec ce fichier, fichier remplacé au second
+  envoi, modèle non enregistré → fenêtre d'enregistrement) ; boutons sur une
+  ligne et visibles (mesure dans la fenêtre) ; test manuel avec Bambu Studio.
 
 ## 9. Questions ouvertes et décisions
 
@@ -129,8 +135,19 @@ retournées.
   colorée, sans liste (demande de l'utilisateur).
 - 2026-12-14 : la fenêtre suit la sélection par comparaison toutes les 0,5 s
   (l'observateur de sélection de SketchUp 2021 ne voit pas tout).
+- 2026-12-15 : « Open in <trancheur> » sans fenêtre d'enregistrement. Un
+  trancheur ne reçoit qu'un chemin de fichier (pas d'interface pour lui
+  envoyer la géométrie) : le fichier est écrit à côté du .skp, nom fixe
+  remplacé à chaque envoi (choix de l'utilisateur, plutôt qu'un nom avec
+  l'heure : *Reload from disk* suit les modifications) ; modèle jamais
+  enregistré → demander où. Rien changé pour le `result.json` de Bambu
+  Studio (jamais constaté).
 - Ouvert : barre de progression pour les très gros modèles, si nécessaire.
-- Ouvert : SketchUp 2017 à 2027 (non testés).
+- 2026-12-15 : macOS non pris en charge (la recherche et l'ouverture des
+  trancheurs dépendent de Windows ; pas de Mac pour tester) ; publication
+  envisagée sur SketchUcation pour Windows.
+- Ouvert : SketchUp 2017 à 2027 (non testés) — à tester avant la
+  publication sur SketchUcation (demande de l'utilisateur du 2026-12-15).
 
 ## 10. Historique des livraisons
 
@@ -138,3 +155,4 @@ retournées.
 |------|---------|-------------------|
 | 2026-12-14 | v1.0.0 | EF-01 à EF-16, NF-01 à NF-05 (première version, SketchUp 2021) |
 | 2026-12-14 | v1.2.0 | EF-17 à EF-21, NF-06, NF-07 ; EF-01, EF-11 modifiées ; EF-13, EF-14 remplacées (la v1.1.0, 3MF seul, n'a pas été livrée séparément) |
+| 2026-12-15 | v1.3.0 | EF-22 (icône bed slinger), EF-23 (Open in slicer sans fenêtre d'enregistrement, fichier `_auto-`) ; EF-16 remplacée |

@@ -20,22 +20,29 @@ module StlExportPlus
   end
 
   # Called by the export window (settings saved, window closed): exports the
-  # selection, then opens the file in the slicer when open_slicer is true.
+  # selection. mode (button clicked):
+  #   'save'      save dialog, then write;
+  #   'save_open' save dialog, write, then open the file in the slicer;
+  #   'open'      no save dialog: written next to the .skp under the default
+  #               name (replaced each time), then opened in the slicer. Model
+  #               never saved (no folder): the save dialog is shown.
   # A call made while an export is running is ignored (no loop possible).
-  def self.run_export(open_slicer)
+  def self.run_export(mode)
     if @exporting
       puts "[#{NAME}] Export already running: call ignored."
       return
     end
     @exporting = true
     begin
-      export_selection(open_slicer)
+      export_selection(MODES.include?(mode.to_s) ? mode.to_s : 'save')
     ensure
       @exporting = false
     end
   end
 
-  def self.export_selection(open_slicer)
+  MODES = %w[save save_open open].freeze unless defined?(MODES)
+
+  def self.export_selection(mode)
     model = Sketchup.active_model
     return unless model
 
@@ -52,7 +59,9 @@ module StlExportPlus
       return
     end
 
-    path = ask_path(model, result, settings['format'] == '3mf' ? '.3mf' : '.stl')
+    ext = settings['format'] == '3mf' ? '.3mf' : '.stl'
+    path = mode == 'open' ? auto_path(model, result, ext) : nil
+    path ||= ask_path(model, result, ext)
     return unless path
 
     begin
@@ -63,19 +72,37 @@ module StlExportPlus
     end
     puts "[#{NAME}] #{result.triangles} triangles written to #{path}"
     # The problems were shown in the export window before the export.
-    open_in_slicer(path, Slicers.target(settings)) if open_slicer
+    open_in_slicer(path, Slicers.target(settings)) if mode != 'save'
   rescue StandardError => e
     UI.messagebox("#{NAME}\n\nError: #{e.message}")
     puts "[#{NAME}] #{e.class}: #{e.message}\n#{e.backtrace.first(5).join("\n")}"
   end
 
-  # Windows save dialog, next to the .skp, name starting with the .skp name.
-  def self.ask_path(model, result, ext)
-    dir = model.path.empty? ? '' : File.dirname(model.path)
+  # Default file name: the .skp name, plus the object name when one named
+  # object is exported.
+  def self.default_file(model, result, ext)
     base = model.path.empty? ? 'untitled' : File.basename(model.path, '.*')
     names = result.parts.map(&:name).reject { |n| n == Exporter::LOOSE || n == 'Group' || n.start_with?('<') }
     base = "#{base}_#{names.first}" if result.parts.size == 1 && names.size == 1
-    file = "#{base.gsub(%r{[\\/:*?"<>|]}, '_')}#{ext}"
+    "#{base.gsub(%r{[\\/:*?"<>|]}, '_')}#{ext}"
+  end
+
+  # Button "Open in slicer": next to the .skp, default name with the prefix
+  # AUTO_PREFIX (easy to spot, listed first when sorted by name), no question
+  # (an existing file is replaced, so "Reload from disk" in the slicer gets
+  # the new version). nil when the model was never saved (no folder).
+  AUTO_PREFIX = '_auto-'.freeze unless defined?(AUTO_PREFIX)
+
+  def self.auto_path(model, result, ext)
+    return nil if model.path.empty?
+
+    File.join(File.dirname(model.path), "#{AUTO_PREFIX}#{default_file(model, result, ext)}")
+  end
+
+  # Windows save dialog, next to the .skp, name starting with the .skp name.
+  def self.ask_path(model, result, ext)
+    dir = model.path.empty? ? '' : File.dirname(model.path)
+    file = default_file(model, result, ext)
     path = UI.savepanel("Export #{ext[1..-1].upcase}", dir, file)
     return nil unless path
 

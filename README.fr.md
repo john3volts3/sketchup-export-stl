@@ -28,12 +28,15 @@ Manuel complet : [docs/MANUEL.fr.md](docs/MANUEL.fr.md) · Changements : [CHANGE
    - orange : *3 objects selected, 1 not solid.* (l'export reste possible).
 
    La ligne suit la sélection tant que la fenêtre est ouverte.
-3. Cliquer sur **Export only**, ou sur **Export then open in Bambu Studio**
-   (le nom du trancheur choisi dans la fenêtre). Cancel (ou Échap) ferme la
-   fenêtre.
-4. La fenêtre d'enregistrement de Windows s'ouvre à côté du `.skp`, avec un
-   nom qui commence par le nom du `.skp`. Windows demande avant de remplacer
-   un fichier.
+3. Cliquer sur **Open in slicer** (le trancheur choisi dans la fenêtre) :
+   pas de fenêtre d'enregistrement, le fichier est écrit à côté
+   du `.skp` sous le nom `_auto-<nom habituel>.stl` (remplacé à chaque
+   envoi, en tête de liste) et ouvert dans le
+   trancheur. Ou cliquer sur **Save...** / **Save and open** pour choisir
+   où va le fichier. Cancel (ou Échap) ferme la fenêtre.
+4. Avec *Save...* / *Save and open*, la fenêtre d'enregistrement de Windows
+   s'ouvre à côté du `.skp`, avec un nom qui commence par le nom du `.skp`.
+   Windows demande avant de remplacer un fichier.
 
 Un raccourci clavier peut être donné à la commande *Export STL* dans
 Fenêtre > Préférences > Raccourcis.
@@ -61,7 +64,8 @@ Les valeurs et la taille de la fenêtre sont gardées d'une session à l'autre.
   propose d'enregistrer le projet en cours) et un STL s'ajoute au plateau.
   Activer l'*instance unique* dans les préférences de Bambu Studio pour
   réutiliser sa fenêtre ouverte. Pour mettre à jour une pièce déjà placée,
-  exporter vers le même fichier puis *Reload from disk* dans le trancheur.
+  la renvoyer avec *Open in slicer* (même fichier) puis *Reload from disk* dans
+  le trancheur.
 
 ## Ce qui est exporté
 

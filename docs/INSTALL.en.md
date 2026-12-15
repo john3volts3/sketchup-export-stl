@@ -5,6 +5,7 @@
 ## Requirements
 
 - SketchUp 2021 for Windows (tested). Other versions are not tested yet.
+- macOS is not supported.
 
 ## Install
 
