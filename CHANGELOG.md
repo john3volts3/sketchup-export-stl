@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.4.1 — 2026-12-15
+
+- Author shown in the Extension Manager: **DRO & Claude (Anthropic)**;
+  description updated (STL or 3MF, open in the slicer).
+- Manual: Bambu Studio's *Simplify Colors* window when a 3MF has colors.
+- SketchUcation listing prepared: `docs/sketchucation/` (page text, icons,
+  screenshots made by `tools/make_screenshots.rb` on a demo model).
+
 ## 1.4.0 — 2026-12-15
 
 - **SketchUp 2017 and later** (Windows): the plugin no longer used Ruby 2.3+

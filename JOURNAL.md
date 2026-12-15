@@ -201,3 +201,28 @@ Demande : tester en SketchUp 2017 (seule autre version disponible ; 2023 sans li
 | 15:18 | `~/.claude/skills/sketchup-plugin/SKILL.md` (hors dépôt, sauvegardé avant) | Section « Compatibilité SketchUp 2017+ » : Ruby par version, tournures interdites pour Ruby 2.2, fenêtre « Load Errors », modèle et méthode singleton en 2017, méthode sûre (tag + branche + comparaison), signal sonore |
 | 15:18 | `docs/claude-skills/sketchup-plugin/SKILL.md` | Copie du skill, chemins personnels remplacés |
 | 15:19 | — | Branche `compat-2017` fusionnée dans `main` ; tag `v1.4.0` |
+
+### Préparation de la publication SketchUcation
+
+Demande : dossier de publication (docs, captures), dépôt GitHub public, auteur = pseudo + Claude. Site SketchUcation en cours de refonte (connexion impossible ce jour ; page « Page not found » sur une ancienne adresse). Auteur décidé : **DRO** (auteur de Solid Batch sur SketchUcation) ; autres plugins non modifiés.
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| 15:50 | — | Historique git vérifié avant mise en public : 4 commits, adresse noreply de GitHub, aucun chemin personnel, aucune IP ni e-mail |
+| 16:20 | `stl_export_plus.rb` | `ext.creator = 'DRO & Claude (Anthropic)'`, `ext.copyright = '(c) 2026 DRO'`, description (STL ou 3MF, ouverture dans le trancheur) |
+| 16:21 | `README.md`, `README.fr.md` | Ligne de crédits DRO / Claude |
+| 16:25 | `tools/make_icons.ps1`, `docs/sketchucation/icon_54.png`, `icon_512.png` | Icônes de la fiche (dessin 24 px agrandi ×2 et ×21, pixels nets) ; icônes de la barre d'outils inchangées (empreintes vérifiées) |
+| 16:30 | `tools/print_window.ps1` (nouveau) | Capture d'UNE fenêtre par PrintWindow (PW_RENDERFULLCONTENT), limitée aux fenêtres du programme visé : aucune autre fenêtre dans l'image |
+| 16:32 | `tools/make_screenshots.rb` (nouveau) | Modèle de démo « Bracket » (mm, pièces nommées et colorées, une pièce ouverte), captures 01 à 04 ; Bambu Studio seulement s'il n'est pas déjà ouvert ; réglages restaurés |
+| 16:40 | `docs/sketchucation/SKETCHUCATION.md` (nouveau) | Fiche PluginStore champ par champ (modèle de Solid Batch) : métadonnées, description courte 207 car., présentation, compatibilité, notes de version, documentation, captures, liste des étapes |
+| 16:42 | `docs/claude-skills/sketchup-plugin/SKILL.md` | Ligne sur les licences SketchUp de l'utilisateur rendue générique (avant mise en public) |
+| 16:43 | `CHANGELOG.md`, `PRD.md` | Unreleased ; EF-24, EF-25, décision |
+| 16:50 | `tools/print_window.ps1` | Recadrage automatique (SketchUp 2021 se dessine à sa taille logique, bords invisibles noirs), option `-Largest`, liste des fenêtres en cas d'échec, option `-PressEnter` |
+| 16:55 | `tools/make_screenshots.rb` | Efface le contenu du modèle de départ de l'utilisateur avant la démo (cône et textes avec liens personnels sur la 1re capture, supprimée) ; capture 01b « Each object » ; resélection avant l'envoi (sinon message « Nothing is selected ») ; STL envoyé à Bambu Studio pour la capture du plateau |
+| 17:00 | `tools/run_sketchup.ps1` | Signal sonore seulement avant SketchUp 2017 (l'utilisateur doit y cliquer), plus avant 2021 ni Bambu Studio |
+| 17:05 | `docs/sketchucation/screenshots/` | 6 captures : 01, 01b, 02 (fenêtre d'export), 03 (modèle de démo), 04 (import 3MF en couleurs dans Bambu Studio), 05 (STL sur le plateau, 80 x 50 x 30 mm) |
+| 17:10 | `stl_export_plus/version.rb` | 1.4.1 |
+| 17:12 | `docs/MANUAL.en.md`, `docs/MANUEL.fr.md` | Fenêtre *Simplify Colors* de Bambu Studio à l'import d'un 3MF en couleurs |
+| 17:13 | `CHANGELOG.md`, `PRD.md` | Section 1.4.1 ; EF-24, EF-25 livrées en v1.4.1 ; historique |
+
+Livraison **v1.4.1** : tests 105/105 (2021) et 102/102 (2017) sur le code de l'auteur ; test utilisateur OK dans SketchUp 2021.

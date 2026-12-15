@@ -97,7 +97,9 @@ n'importe quel programme (Browse...). Les boutons *Save and open* et
 
 Avec Bambu Studio (testé en version 2.9) :
 - un **3MF** s'ouvre comme **nouveau projet** : Bambu Studio propose
-  d'abord d'enregistrer le projet en cours ;
+  d'abord d'enregistrer le projet en cours ; si le 3MF a des couleurs, sa
+  fenêtre *Import Model: Simplify Colors* s'ouvre d'abord : **Next** associe
+  les couleurs à vos filaments, **Skip** les garde telles quelles ;
 - un **STL** est **ajouté au plateau** en cours, sans question ;
 - activer l'**instance unique** dans les préférences de Bambu Studio : le
   fichier va alors dans la fenêtre ouverte au lieu d'en ouvrir une nouvelle ;

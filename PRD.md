@@ -65,6 +65,8 @@ retournées.
 | EF-20 | Un seul bouton : la fenêtre d'export (réglages) s'ouvre au clic, boutons Cancel / Export only / Export then open in <trancheur> ; plus de question après l'export | indispensable | livrée en v1.2.0 |
 | EF-21 | Ligne d'état de la sélection en haut de la fenêtre : rouge (0 objet), verte (N objets, tous solides), orange (N objets, M non solides) ; suit la sélection | important | livrée en v1.2.0 |
 | EF-22 | Icône : imprimante 3D « bed slinger » vue de face (cadre, tête, pièce orange, plateau bleu), lisible en 16 et 24 px ; remplace l'icône « STL+ » (EF-16) | souhaitable | livrée en v1.3.0 |
+| EF-24 | Auteur affiché « DRO & Claude (Anthropic) » (Gestionnaire d'extensions, README, fiche SketchUcation) ; licence au nom de DRO | important | livrée en v1.4.1 |
+| EF-25 | Dossier de publication SketchUcation (`docs/sketchucation/`) : texte de la fiche champ par champ, icônes 54 et 512 px, captures d'écran faites sur un modèle de démo (seules les fenêtres SketchUp / Bambu Studio) | important | livrée en v1.4.1 |
 | EF-23 | Ouvrir directement dans le trancheur sans fenêtre d'enregistrement : bouton « Open in slicer » (principal) ; fichier à côté du .skp, nom proposé habituel précédé de « _auto- » (repérable, en tête de liste), remplacé à chaque envoi ; modèle jamais enregistré → fenêtre d'enregistrement. Boutons : Cancel / Save... / Save and open / Open in slicer | important | livrée en v1.3.0 |
 
 ## 6. Exigences non fonctionnelles
@@ -154,6 +156,11 @@ retournées.
   `v1.3.0-ok-2021`, travail sur la branche `compat-2017`, remplacements
   strictement équivalents (sortie 3MF et réglages comparés octet par octet),
   tests 2021 avant 2017. Autres versions : probabilité indiquée dans INSTALL.
+- 2026-12-15 : auteur sur SketchUcation = **DRO** (comme Solid Batch, déjà publié) ;
+  le nom du compte SketchUcation n'apparaît nulle part ; les auteurs des autres
+  plugins ne sont pas modifiés (décision de l'utilisateur). Dépôt GitHub à
+  passer en public après la livraison 1.4.1 (historique vérifié : adresse
+  noreply, aucun chemin personnel).
 - Ouvert : SketchUp 2018–2020 et 2022 et plus (non testés, jugés très
   probables / probables).
 
@@ -165,3 +172,4 @@ retournées.
 | 2026-12-14 | v1.2.0 | EF-17 à EF-21, NF-06, NF-07 ; EF-01, EF-11 modifiées ; EF-13, EF-14 remplacées (la v1.1.0, 3MF seul, n'a pas été livrée séparément) |
 | 2026-12-15 | v1.3.0 | EF-22 (icône bed slinger), EF-23 (Open in slicer sans fenêtre d'enregistrement, fichier `_auto-`) ; EF-16 remplacée |
 | 2026-12-15 | v1.4.0 | NF-01 modifiée : SketchUp 2017 et plus récent (testé 2017 et 2021 ; point de retour `v1.3.0-ok-2021`) |
+| 2026-12-15 | v1.4.1 | EF-24 (auteur DRO & Claude), EF-25 (dossier de publication SketchUcation) |

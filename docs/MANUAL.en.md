@@ -89,7 +89,9 @@ OrcaSlicer, Snapmaker Orca) and *Other program...* to choose any program
 
 With Bambu Studio (tested with version 2.9):
 - a **3MF** opens as a **new project**: Bambu Studio offers to save the
-  current project first;
+  current project first; when the 3MF has colors, its window *Import
+  Model: Simplify Colors* opens first: **Next** matches the colors to your
+  filaments, **Skip** keeps them as they are;
 - an **STL** is **added to the current plate**, without question;
 - turn on **single instance** in the preferences of Bambu Studio: the file
   then goes to the open window instead of a new one;

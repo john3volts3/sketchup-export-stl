@@ -84,6 +84,8 @@ Les valeurs et la taille de la fenêtre sont gardées d'une session à l'autre.
 
 ## Crédits
 
+Par **DRO**, développé avec **Claude** (Anthropic).
+
 L'export STL vient de *SketchUp to DXF STL Converter* (`skp_to_dxf`) de
 Nathan Bromham et Konrad Shroeder, licence Apache 2.0 : voir
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

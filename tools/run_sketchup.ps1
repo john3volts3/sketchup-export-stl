@@ -116,14 +116,16 @@ if ((Test-Path $prefs) -and (Get-Item $prefs).Length -gt 20MB) {
     }
 }
 
-# Audible signal before SketchUp opens: the user may not be looking at the
-# screen when a test window appears.
-try {
-    [System.Media.SystemSounds]::Exclamation.Play()
-    Start-Sleep -Milliseconds 500
-    [Console]::Beep(880, 250)
-    [Console]::Beep(1175, 350)
-} catch { }
+# Audible signal before SketchUp 2017 opens: the user has to click a button
+# in it (other versions start without any action, so no sound).
+if ($Version -eq '2017') {
+    try {
+        [System.Media.SystemSounds]::Exclamation.Play()
+        Start-Sleep -Milliseconds 500
+        [Console]::Beep(880, 250)
+        [Console]::Beep(1175, 350)
+    } catch { }
+}
 
 $start = Get-Date
 Write-Host "SketchUp $Version - running $Script ..."

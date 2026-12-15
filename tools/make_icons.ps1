@@ -82,3 +82,28 @@ foreach ($size in 16, 24) {
     Draw-Export $size
 }
 Write-Host "Icons written to $icons"
+
+# SketchUcation listing icons: the 24 px drawing enlarged by a whole factor
+# (sharp pixels), centered on a transparent square.
+$store = Join-Path (Split-Path -Parent $PSScriptRoot) 'docs\sketchucation'
+New-Item -ItemType Directory -Force $store | Out-Null
+foreach ($pair in @(@(54, 2), @(512, 21))) {
+    $side = $pair[0]; $k = $pair[1]
+    $grid = $grids[24]
+    $bmp = New-Object System.Drawing.Bitmap $side, $side
+    $g = [System.Drawing.Graphics]::FromImage($bmp)
+    $g.Clear([System.Drawing.Color]::Transparent)
+    $offset = [int](($side - 24 * $k) / 2)
+    for ($y = 0; $y -lt 24; $y++) {
+        for ($x = 0; $x -lt 24; $x++) {
+            $c = [string]$grid[$y][$x]
+            if ($palette.ContainsKey($c)) {
+                $g.FillRectangle((New-Object System.Drawing.SolidBrush $palette[$c]), $offset + $x * $k, $offset + $y * $k, $k, $k)
+            }
+        }
+    }
+    $g.Dispose()
+    $bmp.Save((Join-Path $store "icon_$side.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+    $bmp.Dispose()
+}
+Write-Host "Listing icons written to $store"

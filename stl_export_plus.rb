@@ -12,12 +12,13 @@ module StlExportPlus
     require File.join(PLUGIN_DIR, 'version')
 
     ext = SketchupExtension.new('STL Export PLUS', File.join(PLUGIN_DIR, 'main'))
-    ext.description = 'Exports the selected objects to one STL file (binary or ASCII) in the model unit: ' \
-                      '1 in the model = 1 in the file. Hidden objects are skipped, mirrored objects are ' \
-                      'fixed, open (non-solid) objects are reported. Optional placing on the ground in the file.'
+    ext.description = 'Exports the selected objects to one STL (binary or ASCII) or 3MF file (named objects, ' \
+                      'colors) in the model unit: 1 in the model = 1 in the file, then opens it in the slicer ' \
+                      '(Bambu Studio, PrusaSlicer, OrcaSlicer...) in one click. Hidden objects are skipped, ' \
+                      'mirrored objects are fixed, open (non-solid) objects are reported before the export.'
     ext.version   = VERSION
-    ext.creator   = 'STL Export PLUS'
-    ext.copyright = "(c) #{Time.now.year}"
+    ext.creator   = 'DRO & Claude (Anthropic)'
+    ext.copyright = '(c) 2026 DRO'
     Sketchup.register_extension(ext, true)
 
     @ext_loaded = true
