@@ -226,3 +226,5 @@ Demande : dossier de publication (docs, captures), dépôt GitHub public, auteur
 | 17:13 | `CHANGELOG.md`, `PRD.md` | Section 1.4.1 ; EF-24, EF-25 livrées en v1.4.1 ; historique |
 
 Livraison **v1.4.1** : tests 105/105 (2021) et 102/102 (2017) sur le code de l'auteur ; test utilisateur OK dans SketchUp 2021.
+
+| 17:20 | — | Dépôt GitHub passé en **public** (accord de l'utilisateur) ; release GitHub `v1.4.1` avec `stl_export_plus.rbz` |
