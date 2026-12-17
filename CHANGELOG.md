@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Published on SketchUcation (2026-12-17), listed as **STL/3MF Export PLUS**:
+  https://sketchucation.com/extensions/STL_Export_PLUS (version 1.4.1, code unchanged). Download link added to the
+  README and the install guides.
+
 ## 1.4.1 — 2026-12-15
 
 - Author shown in the Extension Manager: **DRO & Claude (Anthropic)**;

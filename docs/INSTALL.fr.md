@@ -24,8 +24,9 @@ partir de SketchUp 2021 ; les versions plus anciennes n'en ont simplement pas.
 
 ## Installation
 
-1. Récupérer `stl_export_plus.rbz` (dossier `build/` du projet, ou page des
-   versions).
+1. Récupérer `stl_export_plus.rbz` : [SketchUcation](https://sketchucation.com/extensions/STL_Export_PLUS)
+   (fiche *STL/3MF Export PLUS*), la page des versions GitHub, ou le dossier
+   `build/` du projet.
 2. Dans SketchUp : **Extensions > Gestionnaire d'extensions > Installer
    l'extension**.
 3. Choisir `stl_export_plus.rbz` et accepter.

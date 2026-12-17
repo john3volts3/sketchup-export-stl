@@ -161,6 +161,10 @@ retournées.
   plugins ne sont pas modifiés (décision de l'utilisateur). Dépôt GitHub à
   passer en public après la livraison 1.4.1 (historique vérifié : adresse
   noreply, aucun chemin personnel).
+- 2026-12-17 : fiche SketchUcation publiée sous le nom **STL/3MF Export PLUS**
+  (choix de l'utilisateur ; id `STL_Export_PLUS`) ; galerie réduite à 3 images
+  (01b, 04, 05 : les plus utiles pour comprendre le plugin). L'extension garde
+  le nom « STL Export PLUS » dans SketchUp.
 - Ouvert : SketchUp 2018–2020 et 2022 et plus (non testés, jugés très
   probables / probables).
 
@@ -173,3 +177,4 @@ retournées.
 | 2026-12-15 | v1.3.0 | EF-22 (icône bed slinger), EF-23 (Open in slicer sans fenêtre d'enregistrement, fichier `_auto-`) ; EF-16 remplacée |
 | 2026-12-15 | v1.4.0 | NF-01 modifiée : SketchUp 2017 et plus récent (testé 2017 et 2021 ; point de retour `v1.3.0-ok-2021`) |
 | 2026-12-15 | v1.4.1 | EF-24 (auteur DRO & Claude), EF-25 (dossier de publication SketchUcation) |
+| 2026-12-17 | v1.4.1 | Publication sur SketchUcation (fiche « STL/3MF Export PLUS ») ; code inchangé |

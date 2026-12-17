@@ -7,12 +7,19 @@ each section into the matching field of the PluginStore Dev Tool. Pictures:
 > **2026-12-15**: page prepared for the first publication (version 1.4.1).
 > The SketchUcation site was being redesigned that day (login not reachable):
 > publish when the Dev Tool works again.
+>
+> **2026-12-17**: the site is back (author area: Dashboard > Plugins, texts in
+> Markdown). Plugin created: id `STL_Export_PLUS`, name on SketchUcation
+> **STL/3MF Export PLUS**; details, texts, `.rbz` 1.4.1, 54×54 logo and
+> gallery (01b, 04, 05, chosen by the author) in place. **Published on
+> 2026-12-17** (in the catalogue at once, no approval step). The page has no
+> field for `icon_512.png`.
 
 ---
 
 ## Metadata
 
-- **Plugin name:** STL Export PLUS
+- **Plugin name:** STL/3MF Export PLUS (on SketchUcation; id `STL_Export_PLUS`)
 - **Version:** 1.4.1
 - **Author:** DRO (developed with Claude, Anthropic)
 - **Category:** Import/Export, 3D Printing
@@ -29,8 +36,28 @@ each section into the matching field of the PluginStore Dev Tool. Pictures:
 
 ### Description
 
-STL Export PLUS takes the selected objects of your SketchUp model to your
-slicer in one click.
+**One click from SketchUp to your slicer.** Select the objects to print,
+click **Open in slicer**: the file is written and opened at once in Bambu
+Studio, PrusaSlicer, OrcaSlicer or the slicer of your choice. No save dialog,
+no import.
+
+**Key strengths:**
+
+- **Automatic transfer to the slicer** — No folder or name to choose: the
+  file goes next to your `.skp` and straight into the slicer. Change the
+  model, click again, and *Reload from disk* in the slicer: the part keeps
+  its place and settings. Bambu Studio, PrusaSlicer, OrcaSlicer and
+  Snapmaker Orca are found automatically.
+- **3MF and STL** — **3MF** keeps each object apart, **named** and **in its
+  SketchUp colors**, in a file 3 to 6 times smaller than STL. **STL**
+  (binary or ASCII) puts everything in one mesh, read by every slicer.
+- **Several objects, all on the build plate** — With *Place on the ground:
+  Each object*, every object is put at Z = 0 in the file, even if it floats
+  or sits on another one in the model: they all land on the plate, ready to
+  print. The model itself is never changed.
+- **Right size, no scaling** — 1 in the model = 1 in the file.
+- **Checked before the export** — A green, orange or red line tells you at
+  once if every object is a closed solid.
 
 SketchUp's own export works, but for 3D printing it is a lot of small steps:
 choose the format, the unit, the folder, a name, then open the slicer, find

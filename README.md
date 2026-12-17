@@ -10,7 +10,7 @@ optional **placing on the ground** done in the file only.
 
 ## Install
 
-Extensions > Extension Manager > Install Extension, choose `build/stl_export_plus.rbz`.
+Download `stl_export_plus.rbz` from [SketchUcation](https://sketchucation.com/extensions/STL_Export_PLUS) (listed as *STL/3MF Export PLUS*), the GitHub release page or `build/`, then Extensions > Extension Manager > Install Extension and choose it.
 SketchUp 2017 or later, Windows (tested with 2017 and 2021; macOS not supported). Details: [docs/INSTALL.en.md](docs/INSTALL.en.md).
 
 Full manual: [docs/MANUAL.en.md](docs/MANUAL.en.md) · Changes: [CHANGELOG.md](CHANGELOG.md)

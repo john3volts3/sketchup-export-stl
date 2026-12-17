@@ -228,3 +228,21 @@ Demande : dossier de publication (docs, captures), dépôt GitHub public, auteur
 Livraison **v1.4.1** : tests 105/105 (2021) et 102/102 (2017) sur le code de l'auteur ; test utilisateur OK dans SketchUp 2021.
 
 | 17:20 | — | Dépôt GitHub passé en **public** (accord de l'utilisateur) ; release GitHub `v1.4.1` avec `stl_export_plus.rbz` |
+
+## Session du 2026-12-17
+
+### Publication SketchUcation
+
+Site SketchUcation de retour (bandeau d'incident de sécurité toujours affiché). Nouvel espace auteur : Dashboard > Plugins ; fiche en Markdown (Overview, Quick start, Documentation, Release notes), envoi du `.rbz`, logo 54×54, galerie.
+
+| Heure | Fichier | Modification |
+|-------|---------|--------------|
+| — | `docs/sketchucation/SKETCHUCATION.md` | Description principale réécrite à la demande de l'utilisateur : points forts en tête (transfert automatique dans le trancheur, 3MF et STL, tous les objets posés sur le plateau avec *Each object*, bonne taille, contrôle avant export) ; note d'état du 2026-12-17 |
+| — | — | SketchUcation : extension `STL_Export_PLUS` créée **non publiée** ; enregistrés : nom, version 1.4.1, résumé, lien GitHub, emplacement dans SketchUp, versions 2017 à 2026, catégories Import/Export et 3D Printing, Overview (+ « All features »), Quick start, Documentation, Release notes |
+| — | — | Envoi du `.rbz`, du logo et des captures non fait : l'extension Chrome n'accepte pas les fichiers du dossier du projet (à faire par l'utilisateur ou après autorisation) |
+| — | — | Fichiers envoyés par l'utilisateur : `.rbz` 1.4.1 (19,1 Ko, taille identique au paquet local), logo 54×54, galerie 01b, 04, 05 ; nom de la fiche changé par l'utilisateur en **STL/3MF Export PLUS** ; liste de contrôle du site complète (« ready to go live ») |
+| — | `docs/sketchucation/SKETCHUCATION.md` | Nom sur SketchUcation et état de la fiche |
+| — | — | Fiche **publiée** par l'utilisateur (« Published », au catalogue le 17 Dec 2026, sans étape d'approbation). Constat : le catalogue affiche le nom du compte SketchUcation comme auteur (champ *Author name* du profil auteur = nom du compte), contraire à la décision « auteur DRO » |
+| — | `docs/sketchucation/SKETCHUCATION.md`, `PRD.md` | Publication, nom de la fiche, galerie à 3 images ; historique des livraisons |
+| — | — | Profil auteur SketchUcation : *Author name* nom du compte → **DRO** (accord de l'utilisateur) ; vaut pour ses 5 extensions ; catalogue vérifié : « By DRO » |
+| — | `README.md`, `README.fr.md`, `docs/INSTALL.en.md`, `docs/INSTALL.fr.md`, `CHANGELOG.md` | Lien de téléchargement SketchUcation (https://sketchucation.com/extensions/STL_Export_PLUS) ; CHANGELOG : section Unreleased (publication, code inchangé) |

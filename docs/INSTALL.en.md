@@ -24,8 +24,9 @@ older versions simply have none.
 
 ## Install
 
-1. Get `stl_export_plus.rbz` (folder `build/` of the project, or the release
-   page).
+1. Get `stl_export_plus.rbz`: [SketchUcation](https://sketchucation.com/extensions/STL_Export_PLUS)
+   (listed as *STL/3MF Export PLUS*), the GitHub release page, or the folder
+   `build/` of the project.
 2. In SketchUp: **Extensions > Extension Manager > Install Extension**.
 3. Choose `stl_export_plus.rbz` and accept.
 4. The toolbar **STL Export PLUS** (one button: *Export STL*) and the menu
